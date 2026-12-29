@@ -220,15 +220,20 @@ export class SoundEngine {
     }
   }
 
-  public playGunshot(weaponId: WeaponId, isEnemy = false): void {
+  public playGunshot(weaponId: WeaponId, isEnemy = false, distance = 0): void {
     if (!this.ready()) return;
     if (isEnemy && !this.throttle('enemyShot', 80)) return;
 
-    const volScale = isEnemy ? 0.3 : 0.78;
+    const atten = isEnemy ? Math.max(0.22, Math.min(1, 1 - distance / 52)) : 1;
+    const volScale = (isEnemy ? 0.34 : 0.78) * atten;
     const jitter = 0.94 + Math.random() * 0.12;
 
     if (weaponId === 'sniper') {
-      if (this.playBuffer('realisticShot', 0.9 * volScale, 0.78 * jitter, 0.85)) return;
+      if (this.playBuffer('realisticShot', 0.92 * volScale, 0.78 * jitter, 0.85)) return;
+    } else if (weaponId === 'lmg') {
+      if (this.playBuffer('realisticShot', 0.82 * volScale, 0.86 * jitter, 0.42)) return;
+    } else if (weaponId === 'pistol') {
+      if (this.playBuffer('gunShot', 0.7 * volScale, 1.12 * jitter, 0.28)) return;
     } else if (weaponId === 'shotgun') {
       if (this.playBuffer('realisticShot', 0.95 * volScale, 0.68 * jitter, 0.75)) {
         // Pair heavy blast with real shotgun shell ejection click
@@ -240,7 +245,7 @@ export class SoundEngine {
     } else if (weaponId === 'smg') {
       if (this.playBuffer('gunShot', 0.62 * volScale, 1.24 * jitter, 0.32)) return;
     } else {
-      // Tactical rifle / carbine
+      // Tactical rifle / HK416
       const useHeavy = !isEnemy && Math.random() > 0.35;
       if (
         this.playBuffer(
@@ -309,9 +314,10 @@ export class SoundEngine {
     osc.stop(now + dur * 0.85);
   }
 
-  public playBossHeavyShot(): void {
+  public playBossHeavyShot(distance = 12): void {
     if (!this.ready() || !this.throttle('bossShot', 120)) return;
-    if (this.playBuffer('realisticShot', 0.42, 0.7 + Math.random() * 0.08, 0.45)) return;
+    const atten = Math.max(0.32, Math.min(1, 1 - distance / 56));
+    if (this.playBuffer('realisticShot', 0.52 * atten, 0.7 + Math.random() * 0.08, 0.45)) return;
     this.playSynthGunshot('shotgun', true);
   }
 
@@ -376,10 +382,11 @@ export class SoundEngine {
     osc.stop(now + 0.095);
   }
 
-  public playBodyFall(fast = false): void {
+  public playBodyFall(fast = false, distance = 8): void {
     if (!this.ready() || !this.throttle('fall', 110)) return;
+    const atten = Math.max(0.28, Math.min(1, 1 - distance / 46));
     const key: SampleKey = fast ? 'bodySlam' : 'bodyFall';
-    this.playBuffer(key, fast ? 0.55 : 0.42, 0.92 + Math.random() * 0.16, 0.85);
+    this.playBuffer(key, (fast ? 0.58 : 0.44) * atten, 0.92 + Math.random() * 0.16, 0.85);
   }
 
   public playImpact(kind: 'metal' | 'sand' | 'flesh' | 'crit'): void {

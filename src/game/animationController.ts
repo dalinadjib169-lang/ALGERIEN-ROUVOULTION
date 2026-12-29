@@ -4,17 +4,31 @@ import { MixamoAnimKey } from './assetLoader';
 const ONE_SHOT_KEYS = new Set<MixamoAnimKey>([
   'reload',
   'jump',
+  'jumpDown',
   'hit',
+  'hitHeadLight',
   'grenade',
+  'gunplay',
+  'rifleRunStop',
+  'rifleTurn',
+  'crouchTurn',
+  'crouchKneel',
+  'runTurn',
   'holster',
   'grabRifleSide',
   'dodge',
   'dodgeBack',
+  'centerBlock',
   'death',
   'deathFront',
+  'deathBack',
+  'deathLeft',
+  'deathRight',
   'taunt',
   'jabCross',
   'fistFight',
+  'fistFightB',
+  'mutantPunch',
   'elbowPunch',
   'illegalElbow',
   'flyingKick',
@@ -32,6 +46,8 @@ const ONE_SHOT_KEYS = new Set<MixamoAnimKey>([
   'breakdance',
   'breakdanceFreeze',
 ]);
+
+const DEATH_KEYS = new Set<MixamoAnimKey>(['death', 'deathFront', 'deathBack', 'deathLeft', 'deathRight']);
 
 /**
  * Professional AnimationMixer state machine for the Mixamo-rigged hero character.
@@ -55,7 +71,7 @@ export class HeroAnimationController {
       const action = this.mixer.clipAction(clip);
       if (ONE_SHOT_KEYS.has(key)) {
         action.setLoop(THREE.LoopOnce, 1);
-        action.clampWhenFinished = key === 'death' || key === 'deathFront';
+        action.clampWhenFinished = DEATH_KEYS.has(key);
       } else {
         action.setLoop(THREE.LoopRepeat, Infinity);
       }
@@ -96,7 +112,7 @@ export class HeroAnimationController {
     }
 
     this.currentKey = key;
-    const isDeath = key === 'death' || key === 'deathFront';
+    const isDeath = DEATH_KEYS.has(key);
     if (isOneShot && !isDeath) {
       const dur = next.getClip().duration / Math.max(0.25, speed);
       this.oneShotLockTimer = Math.max(0.18, dur - 0.12);
@@ -127,7 +143,7 @@ export class HeroAnimationController {
   }
 
   public update(dt: number): void {
-    const isDeath = this.currentKey === 'death' || this.currentKey === 'deathFront';
+    const isDeath = this.currentKey !== null && DEATH_KEYS.has(this.currentKey);
     if (this.oneShotLockTimer > 0 && !isDeath) {
       this.oneShotLockTimer = Math.max(0, this.oneShotLockTimer - dt);
     }

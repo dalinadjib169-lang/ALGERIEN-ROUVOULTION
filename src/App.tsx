@@ -176,6 +176,8 @@ export default function App() {
               onMove={(x, y) => engineRef.current?.setTouchMove(x, y)}
               onAimDelta={(dx, dy) => engineRef.current?.addTouchAimDelta(dx, dy)}
               onFire={(f) => engineRef.current?.setTouchFire(f)}
+              onAim={(a) => engineRef.current?.setTouchAim(a)}
+              onSprint={(s) => engineRef.current?.setTouchSprint(s)}
               onCover={() => engineRef.current?.triggerCoverOrTransfer()}
               onVault={() => engineRef.current?.triggerVaultOrJump()}
               onMelee={() => engineRef.current?.triggerMelee()}
@@ -203,7 +205,7 @@ export default function App() {
               <div className="flex justify-between"><span>Vault / Jump</span><span>Space</span></div>
               <div className="flex justify-between"><span>Melee & Breakdance</span><span>F (chain 5x)</span></div>
               <div className="flex justify-between"><span>Dodge Roll</span><span>Shift / C</span></div>
-              <div className="flex justify-between"><span>Weapons</span><span>1 – 4 · R Reload</span></div>
+              <div className="flex justify-between"><span>Weapons</span><span>1 – 6 · R Reload · Q/B Block</span></div>
             </div>
 
             <div className="flex flex-col gap-2">

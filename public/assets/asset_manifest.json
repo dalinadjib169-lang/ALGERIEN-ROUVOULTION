@@ -1,0 +1,1088 @@
+{
+  "generatedAt": "2026-12-29T17:00:08.879Z",
+  "project": "THAWRA ALGERIA – ثورة الجزائر",
+  "totalFiles": 120,
+  "totalBytes": 198738672,
+  "assets": [
+    {
+      "filename": "freesound_community-30-shell-bouncing-87453_30fd55f0.mp3",
+      "type": "mp3",
+      "path": "/assets/aistudio/freesound_community-30-shell-bouncing-87453_30fd55f0.mp3",
+      "category": "aistudio",
+      "sizeBytes": 323500,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "freesound_community-bullet-ricochet-108110_31cde462.mp3",
+      "type": "mp3",
+      "path": "/assets/aistudio/freesound_community-bullet-ricochet-108110_31cde462.mp3",
+      "category": "aistudio",
+      "sizeBytes": 61022,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "freesound_community-gun-shot-1-7069_af4c04a1.mp3",
+      "type": "mp3",
+      "path": "/assets/aistudio/freesound_community-gun-shot-1-7069_af4c04a1.mp3",
+      "category": "aistudio",
+      "sizeBytes": 17760,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "freesound_community-pistol-draw-unholster-80799_3277631c.mp3",
+      "type": "mp3",
+      "path": "/assets/aistudio/freesound_community-pistol-draw-unholster-80799_3277631c.mp3",
+      "category": "aistudio",
+      "sizeBytes": 23520,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "freesound_community-realistic-shot-81087_1e85b94c.mp3",
+      "type": "mp3",
+      "path": "/assets/aistudio/freesound_community-realistic-shot-81087_1e85b94c.mp3",
+      "category": "aistudio",
+      "sizeBytes": 122400,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "freesound_community-shell-hitting-ground-36-39821_8ac694c1.mp3",
+      "type": "mp3",
+      "path": "/assets/aistudio/freesound_community-shell-hitting-ground-36-39821_8ac694c1.mp3",
+      "category": "aistudio",
+      "sizeBytes": 34560,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "freesound_community-shotgun-shell-ejection-34378_1b8f4723.mp3",
+      "type": "mp3",
+      "path": "/assets/aistudio/freesound_community-shotgun-shell-ejection-34378_1b8f4723.mp3",
+      "category": "aistudio",
+      "sizeBytes": 655680,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "freesound_community-switch_weapon-39260_5961bc21.mp3",
+      "type": "mp3",
+      "path": "/assets/aistudio/freesound_community-switch_weapon-39260_5961bc21.mp3",
+      "category": "aistudio",
+      "sizeBytes": 14210,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "kulakovka-action-battle-268916_a0e8aa47.mp3",
+      "type": "mp3",
+      "path": "/assets/aistudio/kulakovka-action-battle-268916_a0e8aa47.mp3",
+      "category": "aistudio",
+      "sizeBytes": 2700016,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "mickeyscat-adrenaline-background-music-no-copyright-619396_b7418751.mp3",
+      "type": "mp3",
+      "path": "/assets/aistudio/mickeyscat-adrenaline-background-music-no-copyright-619396_b7418751.mp3",
+      "category": "aistudio",
+      "sizeBytes": 2766053,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "universfield-body-fall-259680_1d4d3db2.mp3",
+      "type": "mp3",
+      "path": "/assets/aistudio/universfield-body-fall-259680_1d4d3db2.mp3",
+      "category": "aistudio",
+      "sizeBytes": 27648,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "universfield-fast-body-fall-impact-352725_1aa768f4.mp3",
+      "type": "mp3",
+      "path": "/assets/aistudio/universfield-fast-body-fall-impact-352725_1aa768f4.mp3",
+      "category": "aistudio",
+      "sizeBytes": 33792,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "armada.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/armada.fbx",
+      "category": "anims",
+      "sizeBytes": 292353,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "au_to_role.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/au_to_role.fbx",
+      "category": "anims",
+      "sizeBytes": 443937,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "bencao.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/bencao.fbx",
+      "category": "anims",
+      "sizeBytes": 275537,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "breakdance_ending.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/breakdance_ending.fbx",
+      "category": "anims",
+      "sizeBytes": 4407968,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "breakdance_freeze.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/breakdance_freeze.fbx",
+      "category": "anims",
+      "sizeBytes": 4386928,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "capoeira.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/capoeira.fbx",
+      "category": "anims",
+      "sizeBytes": 410657,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "center_block.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/center_block.fbx",
+      "category": "anims",
+      "sizeBytes": 4151808,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "chapa_giratoria.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/chapa_giratoria.fbx",
+      "category": "anims",
+      "sizeBytes": 382177,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "chapa_giratoria_2.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/chapa_giratoria_2.fbx",
+      "category": "anims",
+      "sizeBytes": 338721,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "crouch_idle_cover.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/crouch_idle_cover.fbx",
+      "category": "anims",
+      "sizeBytes": 4314640,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "crouch_kneel.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/crouch_kneel.fbx",
+      "category": "anims",
+      "sizeBytes": 4225792,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "crouch_look_over.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/crouch_look_over.fbx",
+      "category": "anims",
+      "sizeBytes": 4314640,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "crouch_turn.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/crouch_turn.fbx",
+      "category": "anims",
+      "sizeBytes": 4118688,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "crouch_walk.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/crouch_walk.fbx",
+      "category": "anims",
+      "sizeBytes": 4200912,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "death_back.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/death_back.fbx",
+      "category": "anims",
+      "sizeBytes": 4200288,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "death_front.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/death_front.fbx",
+      "category": "anims",
+      "sizeBytes": 4249216,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "death_left.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/death_left.fbx",
+      "category": "anims",
+      "sizeBytes": 4175680,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "death_right.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/death_right.fbx",
+      "category": "anims",
+      "sizeBytes": 4247024,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "dodge_backward.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/dodge_backward.fbx",
+      "category": "anims",
+      "sizeBytes": 4133200,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "dodging.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/dodging.fbx",
+      "category": "anims",
+      "sizeBytes": 4136720,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "dying.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/dying.fbx",
+      "category": "anims",
+      "sizeBytes": 4254480,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "elbow_punch.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/elbow_punch.fbx",
+      "category": "anims",
+      "sizeBytes": 4128768,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "esquiva_3.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/esquiva_3.fbx",
+      "category": "anims",
+      "sizeBytes": 321297,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "firing_rifle.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/firing_rifle.fbx",
+      "category": "anims",
+      "sizeBytes": 225025,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "fist_fight.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/fist_fight.fbx",
+      "category": "anims",
+      "sizeBytes": 4302288,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "fist_fight_b.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/fist_fight_b.fbx",
+      "category": "anims",
+      "sizeBytes": 4304080,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "flying_kick.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/flying_kick.fbx",
+      "category": "anims",
+      "sizeBytes": 4136992,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "ginga_forward.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/ginga_forward.fbx",
+      "category": "anims",
+      "sizeBytes": 263089,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "grab_put_back_rifle.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/grab_put_back_rifle.fbx",
+      "category": "anims",
+      "sizeBytes": 4459952,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "grab_rifle_side.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/grab_rifle_side.fbx",
+      "category": "anims",
+      "sizeBytes": 4207648,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "gunplay.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/gunplay.fbx",
+      "category": "anims",
+      "sizeBytes": 4227632,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "hit_head_light.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/hit_head_light.fbx",
+      "category": "anims",
+      "sizeBytes": 4078368,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "hit_reaction.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/hit_reaction.fbx",
+      "category": "anims",
+      "sizeBytes": 248353,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "illegal_elbow.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/illegal_elbow.fbx",
+      "category": "anims",
+      "sizeBytes": 4161600,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "jab_cross.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/jab_cross.fbx",
+      "category": "anims",
+      "sizeBytes": 4153392,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "jump_down.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/jump_down.fbx",
+      "category": "anims",
+      "sizeBytes": 4063360,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "macaco_side.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/macaco_side.fbx",
+      "category": "anims",
+      "sizeBytes": 405969,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "martelo_2.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/martelo_2.fbx",
+      "category": "anims",
+      "sizeBytes": 269313,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "meia_lua.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/meia_lua.fbx",
+      "category": "anims",
+      "sizeBytes": 298721,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "mutant_punch.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/mutant_punch.fbx",
+      "category": "anims",
+      "sizeBytes": 4100480,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "pistol_kneel.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/pistol_kneel.fbx",
+      "category": "anims",
+      "sizeBytes": 4251888,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "rasteira_1.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/rasteira_1.fbx",
+      "category": "anims",
+      "sizeBytes": 306577,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "reloading.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/reloading.fbx",
+      "category": "anims",
+      "sizeBytes": 373681,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "rifle_aiming_idle.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/rifle_aiming_idle.fbx",
+      "category": "anims",
+      "sizeBytes": 329473,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "rifle_jump.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/rifle_jump.fbx",
+      "category": "anims",
+      "sizeBytes": 228417,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "rifle_run.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/rifle_run.fbx",
+      "category": "anims",
+      "sizeBytes": 229489,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "rifle_run_stop.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/rifle_run_stop.fbx",
+      "category": "anims",
+      "sizeBytes": 4131360,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "rifle_turn.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/rifle_turn.fbx",
+      "category": "anims",
+      "sizeBytes": 4102096,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "rifle_turn_kick.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/rifle_turn_kick.fbx",
+      "category": "anims",
+      "sizeBytes": 4229312,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "rifle_walk.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/rifle_walk.fbx",
+      "category": "anims",
+      "sizeBytes": 4100688,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "run_backwards.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/run_backwards.fbx",
+      "category": "anims",
+      "sizeBytes": 219601,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "run_look_back.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/run_look_back.fbx",
+      "category": "anims",
+      "sizeBytes": 4188496,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "run_stairs.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/run_stairs.fbx",
+      "category": "anims",
+      "sizeBytes": 4064192,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "run_turn.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/run_turn.fbx",
+      "category": "anims",
+      "sizeBytes": 4181184,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "standing_idle.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/standing_idle.fbx",
+      "category": "anims",
+      "sizeBytes": 382993,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "strafe_left.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/strafe_left.fbx",
+      "category": "anims",
+      "sizeBytes": 248177,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "strafe_right.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/strafe_right.fbx",
+      "category": "anims",
+      "sizeBytes": 258337,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "taunt.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/taunt.fbx",
+      "category": "anims",
+      "sizeBytes": 4233200,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "toss_grenade.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/toss_grenade.fbx",
+      "category": "anims",
+      "sizeBytes": 382273,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "walking.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/walking.fbx",
+      "category": "anims",
+      "sizeBytes": 249185,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "walking_backwards.fbx",
+      "type": "fbx",
+      "path": "/assets/anims/walking_backwards.fbx",
+      "category": "anims",
+      "sizeBytes": 260385,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "black_sentinel_basecolor.jpg",
+      "type": "jpg",
+      "path": "/assets/hero/black_sentinel_basecolor.jpg",
+      "category": "hero",
+      "sizeBytes": 195073,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "black_sentinel_metallic.jpg",
+      "type": "jpg",
+      "path": "/assets/hero/black_sentinel_metallic.jpg",
+      "category": "hero",
+      "sizeBytes": 5917,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "black_sentinel_normal.jpg",
+      "type": "jpg",
+      "path": "/assets/hero/black_sentinel_normal.jpg",
+      "category": "hero",
+      "sizeBytes": 66487,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "black_sentinel_rig.fbx",
+      "type": "fbx",
+      "path": "/assets/hero/black_sentinel_rig.fbx",
+      "category": "hero",
+      "sizeBytes": 4245808,
+      "skeleton": "Mixamo (41 bones, mixamorig)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "black_sentinel_roughness.jpg",
+      "type": "jpg",
+      "path": "/assets/hero/black_sentinel_roughness.jpg",
+      "category": "hero",
+      "sizeBytes": 89040,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "black_sentinel_uv.bin",
+      "type": "bin",
+      "path": "/assets/hero/black_sentinel_uv.bin",
+      "category": "hero",
+      "sizeBytes": 2348928,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "brute_boss.glb",
+      "type": "glb",
+      "path": "/assets/hero/brute_boss.glb",
+      "category": "hero",
+      "sizeBytes": 264112,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "soldier_enemy.glb",
+      "type": "glb",
+      "path": "/assets/hero/soldier_enemy.glb",
+      "category": "hero",
+      "sizeBytes": 1396864,
+      "skeleton": "Armature (43 bones, 17 clips)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "soldier_character_3d_model_basecolor.jpg",
+      "type": "jpg",
+      "path": "/assets/hero/soldier_static/soldier_character_3d_model_basecolor.jpg",
+      "category": "hero",
+      "sizeBytes": 97283,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "soldier_character_3d_model_metallic.jpg",
+      "type": "jpg",
+      "path": "/assets/hero/soldier_static/soldier_character_3d_model_metallic.jpg",
+      "category": "hero",
+      "sizeBytes": 36991,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "soldier_character_3d_model_normal.jpg",
+      "type": "jpg",
+      "path": "/assets/hero/soldier_static/soldier_character_3d_model_normal.jpg",
+      "category": "hero",
+      "sizeBytes": 86202,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "soldier_character_3d_model_rm.jpg",
+      "type": "jpg",
+      "path": "/assets/hero/soldier_static/soldier_character_3d_model_rm.jpg",
+      "category": "hero",
+      "sizeBytes": 532287,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "soldier_character_3d_model_roughness.jpg",
+      "type": "jpg",
+      "path": "/assets/hero/soldier_static/soldier_character_3d_model_roughness.jpg",
+      "category": "hero",
+      "sizeBytes": 66721,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "tripo_convert_0c2c9b02-9af9-4b23-9ccb-465aa375bbb5.fbx",
+      "type": "fbx",
+      "path": "/assets/hero/soldier_static/tripo_convert_0c2c9b02-9af9-4b23-9ccb-465aa375bbb5.fbx",
+      "category": "hero",
+      "sizeBytes": 6131564,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "barrel.glb",
+      "type": "glb",
+      "path": "/assets/props/barrel.glb",
+      "category": "props",
+      "sizeBytes": 89956,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "crate_large.glb",
+      "type": "glb",
+      "path": "/assets/props/crate_large.glb",
+      "category": "props",
+      "sizeBytes": 71636,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "crate_stack.glb",
+      "type": "glb",
+      "path": "/assets/props/crate_stack.glb",
+      "category": "props",
+      "sizeBytes": 22464,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "fence_fortified.glb",
+      "type": "glb",
+      "path": "/assets/props/fence_fortified.glb",
+      "category": "props",
+      "sizeBytes": 13592,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "fortified_outpost.glb",
+      "type": "glb",
+      "path": "/assets/props/fortified_outpost.glb",
+      "category": "props",
+      "sizeBytes": 8216824,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "rock_sand.glb",
+      "type": "glb",
+      "path": "/assets/props/rock_sand.glb",
+      "category": "props",
+      "sizeBytes": 9636,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "rubble_pile.glb",
+      "type": "glb",
+      "path": "/assets/props/rubble_pile.glb",
+      "category": "props",
+      "sizeBytes": 97344,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "suv.glb",
+      "type": "glb",
+      "path": "/assets/props/suv.glb",
+      "category": "props",
+      "sizeBytes": 207572,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "tent_canvas.glb",
+      "type": "glb",
+      "path": "/assets/props/tent_canvas.glb",
+      "category": "props",
+      "sizeBytes": 15656,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "truck.glb",
+      "type": "glb",
+      "path": "/assets/props/truck.glb",
+      "category": "props",
+      "sizeBytes": 176360,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "wall_damaged.glb",
+      "type": "glb",
+      "path": "/assets/props/wall_damaged.glb",
+      "category": "props",
+      "sizeBytes": 86720,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "wall_reinforced.glb",
+      "type": "glb",
+      "path": "/assets/props/wall_reinforced.glb",
+      "category": "props",
+      "sizeBytes": 139116,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "dust_burst_flipbook.png",
+      "type": "png",
+      "path": "/assets/vfx/dust_burst_flipbook.png",
+      "category": "vfx",
+      "sizeBytes": 115489,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "dust_cloud.png",
+      "type": "png",
+      "path": "/assets/vfx/dust_cloud.png",
+      "category": "vfx",
+      "sizeBytes": 76345,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "sand_kick_sheet_2048.png",
+      "type": "png",
+      "path": "/assets/vfx/sand_kick_sheet_2048.png",
+      "category": "vfx",
+      "sizeBytes": 1106939,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "assaultrifle.glb",
+      "type": "glb",
+      "path": "/assets/weapons/assaultrifle.glb",
+      "category": "weapons",
+      "sizeBytes": 69492,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "bullets_pack.obj",
+      "type": "obj",
+      "path": "/assets/weapons/bullets_pack.obj",
+      "category": "weapons",
+      "sizeBytes": 890541,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "foregrip_a.obj",
+      "type": "obj",
+      "path": "/assets/weapons/foregrip_a.obj",
+      "category": "weapons",
+      "sizeBytes": 108092,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "hk416.fbx",
+      "type": "fbx",
+      "path": "/assets/weapons/hk416.fbx",
+      "category": "weapons",
+      "sizeBytes": 2116380,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "basecolor.jpg",
+      "type": "jpg",
+      "path": "/assets/weapons/hk416_tex/basecolor.jpg",
+      "category": "weapons",
+      "sizeBytes": 122168,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "metallic.jpg",
+      "type": "jpg",
+      "path": "/assets/weapons/hk416_tex/metallic.jpg",
+      "category": "weapons",
+      "sizeBytes": 68038,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "normal.jpg",
+      "type": "jpg",
+      "path": "/assets/weapons/hk416_tex/normal.jpg",
+      "category": "weapons",
+      "sizeBytes": 49126,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "roughness.jpg",
+      "type": "jpg",
+      "path": "/assets/weapons/hk416_tex/roughness.jpg",
+      "category": "weapons",
+      "sizeBytes": 99325,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "lmg_animated.glb",
+      "type": "glb",
+      "path": "/assets/weapons/lmg_animated.glb",
+      "category": "weapons",
+      "sizeBytes": 576400,
+      "skeleton": "Rigid-node animated (6 clips)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "pistol.glb",
+      "type": "glb",
+      "path": "/assets/weapons/pistol.glb",
+      "category": "weapons",
+      "sizeBytes": 61520,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "pistol_reload.glb",
+      "type": "glb",
+      "path": "/assets/weapons/pistol_reload.glb",
+      "category": "weapons",
+      "sizeBytes": 2502676,
+      "skeleton": "FPS Arms (66 joints, 1 clip)",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "rail_a.obj",
+      "type": "obj",
+      "path": "/assets/weapons/rail_a.obj",
+      "category": "weapons",
+      "sizeBytes": 26818,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "rail_b_short.fbx",
+      "type": "fbx",
+      "path": "/assets/weapons/rail_b_short.fbx",
+      "category": "weapons",
+      "sizeBytes": 40284,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "scope.glb",
+      "type": "glb",
+      "path": "/assets/weapons/scope.glb",
+      "category": "weapons",
+      "sizeBytes": 25940,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "shotgun.glb",
+      "type": "glb",
+      "path": "/assets/weapons/shotgun.glb",
+      "category": "weapons",
+      "sizeBytes": 67768,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "silencer.glb",
+      "type": "glb",
+      "path": "/assets/weapons/silencer.glb",
+      "category": "weapons",
+      "sizeBytes": 13816,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "smg.glb",
+      "type": "glb",
+      "path": "/assets/weapons/smg.glb",
+      "category": "weapons",
+      "sizeBytes": 62980,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    },
+    {
+      "filename": "sniper.glb",
+      "type": "glb",
+      "path": "/assets/weapons/sniper.glb",
+      "category": "weapons",
+      "sizeBytes": 79524,
+      "skeleton": "none",
+      "status": "integrated_runtime"
+    }
+  ]
+}

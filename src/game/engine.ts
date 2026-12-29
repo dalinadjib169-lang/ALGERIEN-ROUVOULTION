@@ -153,6 +153,8 @@ export class SaharaWarriorEngine {
   private geoSandPlane = new THREE.PlaneGeometry(2.6, 2.6);
   private meleeAnimCursor = 0;
   private dodgeIsBack = false;
+  private isSprinting = false;
+  private blockTimer = 0;
   private victoryAnimKey: MixamoAnimKey = 'taunt';
   private defeatAnimKey: MixamoAnimKey = 'death';
   private playerPos = new THREE.Vector3(0, 0, 0);
@@ -463,10 +465,10 @@ export class SaharaWarriorEngine {
     }
     this.syncHeroWeapons();
 
-    // 3. Stream martial arts / Capoeira / breakdance / cover / death / holster clips
-    void this.assets.loadCombatMixamoClips().then((combatClips) => {
+    // 3. Stream martial arts / Capoeira / breakdance / cover / defense / death clips in batches of 4
+    void this.assets.loadCombatMixamoClips((batch) => {
       if (!this.disposed && this.heroAnim) {
-        this.heroAnim.addClips(combatClips);
+        this.heroAnim.addClips(batch);
       }
     });
 
@@ -724,8 +726,8 @@ export class SaharaWarriorEngine {
       this.realPropsGroup.add(sL, sR);
     }
 
-    // Dramatic fortified outpost compound backdrop on Mission 1 (Desert Camp) & Mission 5 (Citadel Iron Dune)
-    if (missionRef.index === 0 || missionRef.index === 4) {
+    // Dramatic fortified outpost compound backdrop on Sahara Military Camp (index 2) & Citadel Iron Dune (index 5)
+    if (missionRef.index === 2 || missionRef.index === 5) {
       const outpost = await this.assets.loadFortifiedOutpost(30);
       if (outpost && !this.disposed && this.mission === missionRef) {
         outpost.position.set(0, 0, -(missionRef.corridorLength + 10));
@@ -944,6 +946,7 @@ export class SaharaWarriorEngine {
     this.actionState = null;
     this.invulnTimer = 0.8;
     this.dodgeCooldown = 0;
+    this.blockTimer = 0;
     this.damageFlash = 0;
     this.hitMarker = 0;
     this.slowMoTimer = 0;
@@ -1202,6 +1205,20 @@ export class SaharaWarriorEngine {
     this.isAiming = aiming;
   }
 
+  public setTouchSprint(sprinting: boolean): void {
+    this.isSprinting = sprinting;
+  }
+
+  public triggerBlock(): void {
+    this.sound.unlock();
+    if (this.phase !== 'playing' || this.actionState) return;
+    this.blockTimer = 0.85;
+    if (this.heroAnim?.has('centerBlock')) {
+      this.heroAnim.playOneShot('centerBlock', 1.15, 0.08);
+    }
+    this.sound.playVault();
+  }
+
   // --- Input Listeners ---
 
   private onKeyDown = (e: KeyboardEvent): void => {
@@ -1236,6 +1253,8 @@ export class SaharaWarriorEngine {
       this.setWeapon('pistol');
     } else if (e.code === 'Digit6') {
       this.setWeapon('lmg');
+    } else if (e.code === 'KeyQ' || e.code === 'KeyB') {
+      this.triggerBlock();
     } else if (e.code === 'KeyM') {
       this.toggleMute();
     }
@@ -1376,6 +1395,7 @@ export class SaharaWarriorEngine {
     this.actionCamTimer = Math.max(0, this.actionCamTimer - rawDt);
     this.dodgeCooldown = Math.max(0, this.dodgeCooldown - rawDt);
     this.invulnTimer = Math.max(0, this.invulnTimer - rawDt);
+    this.blockTimer = Math.max(0, this.blockTimer - rawDt);
     this.meleeResetTimer = Math.max(0, this.meleeResetTimer - rawDt);
     if (this.meleeResetTimer <= 0) this.meleeStep = 0;
 
@@ -1639,7 +1659,7 @@ export class SaharaWarriorEngine {
                       ? 'esquiva'
                       : 'dodge'
                   : this.actionState === 'punch'
-                    ? pick(['jabCross', 'fistFight'], 'bencao')
+                    ? pick(['jabCross', 'fistFight', 'fistFightB', 'mutantPunch'], 'bencao')
                     : this.actionState === 'elbow'
                       ? pick(['elbowPunch', 'illegalElbow'], 'martelo')
                       : this.actionState === 'kick'
@@ -1728,7 +1748,7 @@ export class SaharaWarriorEngine {
             ? 'coverSlide'
             : 'coverIdle';
     } else {
-      const moveSpeed = wantsPeek ? 4.4 : 6.4;
+      const moveSpeed = wantsPeek ? 4.4 : this.isSprinting ? 8.6 : 6.4;
       const nextX = this.playerPos.x + ix * moveSpeed * dt;
       const nextZ = this.playerPos.z + iz * moveSpeed * dt;
 
@@ -1789,15 +1809,27 @@ export class SaharaWarriorEngine {
       if (this.heroAnim) {
         let locoKey: MixamoAnimKey = 'aimIdle';
         if (this.currentCover) {
-          locoKey = this.isPeeking ? 'aimIdle' : (this.heroAnim.has('crouchCover') ? 'crouchCover' : 'aimIdle');
+          if (this.isPeeking) {
+            locoKey = 'aimIdle';
+          } else if (this.weaponId === 'pistol' && this.heroAnim.has('pistolKneel')) {
+            locoKey = 'pistolKneel';
+          } else if (this.heroAnim.has('crouchLookOver') && Math.abs(ix) < 0.1) {
+            locoKey = 'crouchLookOver';
+          } else {
+            locoKey = this.heroAnim.has('crouchCover') ? 'crouchCover' : 'aimIdle';
+          }
         } else if (len > 0.12) {
           if (Math.abs(ix) > Math.abs(iz) * 1.15) {
             locoKey = ix < 0 ? 'strafeLeft' : 'strafeRight';
+          } else if (iz > 0.15) {
+            locoKey = 'runBack';
+          } else if (wantsPeek && this.heroAnim.has('rifleWalk')) {
+            locoKey = 'rifleWalk';
           } else {
-            locoKey = iz > 0.15 ? 'runBack' : 'run';
+            locoKey = 'run';
           }
         }
-        this.heroAnim.setLocomotion(locoKey, Math.max(0.8, len * 1.15));
+        this.heroAnim.setLocomotion(locoKey, Math.max(0.8, len * (this.isSprinting ? 1.42 : 1.15)));
         this.heroAnim.update(dt);
         this.updateHeroWeaponGrip();
       } else {
@@ -2050,7 +2082,7 @@ export class SaharaWarriorEngine {
       this.score += Math.round(basePts * bonus * (1 + Math.min(4, this.combo - 1) * 0.25));
       this.spawnBurst(e.pos.x, 1.1, e.pos.z, this.matDust, 9, 3.8);
       this.spawnSandBurst(e.pos.x, e.pos.z, e.archetype === 'boss' ? 5.2 : 2.3);
-      this.sound.playBodyFall(isMelee || isCrit);
+      this.sound.playBodyFall(isMelee || isCrit, e.pos.distanceTo(this.playerPos));
       e.animCtrl?.play('death', 0.12, true);
       if (e.rig.telegraphRing) (e.rig.telegraphRing.material as THREE.MeshBasicMaterial).opacity = 0;
       if (e.archetype === 'boss') {
@@ -2334,8 +2366,9 @@ export class SaharaWarriorEngine {
     );
     const dir = _v2.subVectors(target, origin).normalize();
 
-    if (isBoss) this.sound.playBossHeavyShot();
-    else this.sound.playGunshot(e.archetype === 'suppressor' ? 'carbine' : 'smg', true);
+    const shotDist = e.pos.distanceTo(this.playerPos);
+    if (isBoss) this.sound.playBossHeavyShot(shotDist);
+    else this.sound.playGunshot(e.archetype === 'suppressor' ? 'carbine' : 'smg', true, shotDist);
 
     // Check if player cover absorbs it!
     const playerProtected = this.currentCover && !this.isPeeking;
@@ -2362,7 +2395,7 @@ export class SaharaWarriorEngine {
 
   private damagePlayer(amount: number, suppress: boolean): void {
     if (this.invulnTimer > 0 || this.phase !== 'playing') return;
-    let remaining = amount;
+    let remaining = this.blockTimer > 0 ? Math.max(2, Math.ceil(amount * 0.35)) : amount;
     if (this.armor > 0) {
       const absorb = Math.min(this.armor, Math.ceil(remaining * 0.55));
       this.armor -= absorb;
@@ -2370,8 +2403,8 @@ export class SaharaWarriorEngine {
     }
     this.health = Math.max(0, this.health - remaining);
     this.healthRegenDelay = 3.2;
-    this.damageFlash = 0.9;
-    this.screenShake = Math.max(this.screenShake, 0.3);
+    this.damageFlash = this.blockTimer > 0 ? 0.35 : 0.9;
+    this.screenShake = Math.max(this.screenShake, this.blockTimer > 0 ? 0.14 : 0.3);
     if (suppress) this.suppressed = Math.min(1, this.suppressed + 0.22);
     this.sound.playHurt();
 
@@ -2379,7 +2412,8 @@ export class SaharaWarriorEngine {
       this.phase = 'defeat';
       this.isFiring = false;
       this.playerAnimTime = 0;
-      this.defeatAnimKey = Math.random() > 0.5 ? 'deathFront' : 'death';
+      const deathPool: MixamoAnimKey[] = ['deathFront', 'deathBack', 'deathLeft', 'deathRight', 'death'];
+      this.defeatAnimKey = deathPool[Math.floor(Math.random() * deathPool.length)];
       this.showBanner('Mission Failed', 'Regroup and assault again', 4.0);
       this.pushHud(true);
     }
@@ -2732,6 +2766,10 @@ export class SaharaWarriorEngine {
     const sy = (Math.random() - 0.5) * this.screenShake * 0.25 + this.recoilKick * 0.14;
 
     _camTarget.set(this.playerPos.x + shoulderX * 0.92 + sx, heightY + sy, this.playerPos.z + distZ);
+    // Prevent over-the-shoulder camera from clipping through corridor walls
+    const camLimitX = Math.max(2, this.mission.corridorHalfWidth - 0.65);
+    _camTarget.x = THREE.MathUtils.clamp(_camTarget.x, -camLimitX, camLimitX);
+    _camTarget.y = Math.max(1.25, _camTarget.y);
     this.camera.position.x = THREE.MathUtils.damp(this.camera.position.x, _camTarget.x, 8.5, rawDt);
     this.camera.position.y = THREE.MathUtils.damp(this.camera.position.y, _camTarget.y, 8.5, rawDt);
     this.camera.position.z = THREE.MathUtils.damp(this.camera.position.z, _camTarget.z, 8.5, rawDt);

@@ -77,7 +77,27 @@ export type MixamoAnimKey =
   | 'capoeira'
   | 'esquiva'
   | 'breakdance'
-  | 'breakdanceFreeze';
+  | 'breakdanceFreeze'
+  | 'fistFightB'
+  | 'mutantPunch'
+  | 'centerBlock'
+  | 'gunplay'
+  | 'rifleWalk'
+  | 'rifleRunStop'
+  | 'rifleTurn'
+  | 'crouchWalk'
+  | 'crouchTurn'
+  | 'crouchKneel'
+  | 'crouchLookOver'
+  | 'pistolKneel'
+  | 'jumpDown'
+  | 'runStairs'
+  | 'runTurn'
+  | 'runLookBack'
+  | 'hitHeadLight'
+  | 'deathBack'
+  | 'deathLeft'
+  | 'deathRight';
 
 export const MIXAMO_ANIM_URLS: Record<MixamoAnimKey, string> = {
   idle: '/assets/anims/standing_idle.fbx',
@@ -115,6 +135,26 @@ export const MIXAMO_ANIM_URLS: Record<MixamoAnimKey, string> = {
   taunt: '/assets/anims/taunt.fbx',
   jabCross: '/assets/anims/jab_cross.fbx',
   fistFight: '/assets/anims/fist_fight.fbx',
+  fistFightB: '/assets/anims/fist_fight_b.fbx',
+  mutantPunch: '/assets/anims/mutant_punch.fbx',
+  centerBlock: '/assets/anims/center_block.fbx',
+  gunplay: '/assets/anims/gunplay.fbx',
+  rifleWalk: '/assets/anims/rifle_walk.fbx',
+  rifleRunStop: '/assets/anims/rifle_run_stop.fbx',
+  rifleTurn: '/assets/anims/rifle_turn.fbx',
+  crouchWalk: '/assets/anims/crouch_walk.fbx',
+  crouchTurn: '/assets/anims/crouch_turn.fbx',
+  crouchKneel: '/assets/anims/crouch_kneel.fbx',
+  crouchLookOver: '/assets/anims/crouch_look_over.fbx',
+  pistolKneel: '/assets/anims/pistol_kneel.fbx',
+  jumpDown: '/assets/anims/jump_down.fbx',
+  runStairs: '/assets/anims/run_stairs.fbx',
+  runTurn: '/assets/anims/run_turn.fbx',
+  runLookBack: '/assets/anims/run_look_back.fbx',
+  hitHeadLight: '/assets/anims/hit_head_light.fbx',
+  deathBack: '/assets/anims/death_back.fbx',
+  deathLeft: '/assets/anims/death_left.fbx',
+  deathRight: '/assets/anims/death_right.fbx',
   elbowPunch: '/assets/anims/elbow_punch.fbx',
   illegalElbow: '/assets/anims/illegal_elbow.fbx',
   flyingKick: '/assets/anims/flying_kick.fbx',
@@ -152,19 +192,39 @@ const COMBAT_ANIM_KEYS: MixamoAnimKey[] = [
   'esquiva',
   'capoeira',
   'crouchCover',
+  'crouchLookOver',
+  'crouchKneel',
+  'crouchWalk',
+  'crouchTurn',
+  'pistolKneel',
+  'rifleWalk',
+  'rifleRunStop',
+  'rifleTurn',
+  'gunplay',
   'holster',
   'grabRifleSide',
   'dodge',
   'dodgeBack',
+  'centerBlock',
   'death',
   'deathFront',
+  'deathBack',
+  'deathLeft',
+  'deathRight',
+  'hitHeadLight',
   'taunt',
   'jabCross',
   'fistFight',
+  'fistFightB',
+  'mutantPunch',
   'elbowPunch',
   'illegalElbow',
   'flyingKick',
   'rifleTurnKick',
+  'jumpDown',
+  'runStairs',
+  'runTurn',
+  'runLookBack',
   'grenade',
   'breakdance',
   'breakdanceFreeze',
@@ -511,13 +571,26 @@ export class GameAssetLoader {
     return out;
   }
 
-  public async loadCombatMixamoClips(): Promise<Partial<Record<MixamoAnimKey, THREE.AnimationClip>>> {
-    const entries = await Promise.all(
-      COMBAT_ANIM_KEYS.map(async (k) => [k, await this.loadMixamoClip(k)] as const),
-    );
+  public async loadCombatMixamoClips(
+    onBatch?: (batch: Partial<Record<MixamoAnimKey, THREE.AnimationClip>>) => void,
+  ): Promise<Partial<Record<MixamoAnimKey, THREE.AnimationClip>>> {
     const out: Partial<Record<MixamoAnimKey, THREE.AnimationClip>> = {};
-    for (const [k, clip] of entries) {
-      if (clip) out[k] = clip;
+    const batchSize = 4;
+    for (let i = 0; i < COMBAT_ANIM_KEYS.length; i += batchSize) {
+      const slice = COMBAT_ANIM_KEYS.slice(i, i + batchSize);
+      const entries = await Promise.all(
+        slice.map(async (k) => [k, await this.loadMixamoClip(k)] as const),
+      );
+      const batch: Partial<Record<MixamoAnimKey, THREE.AnimationClip>> = {};
+      for (const [k, clip] of entries) {
+        if (clip) {
+          out[k] = clip;
+          batch[k] = clip;
+        }
+      }
+      if (onBatch && Object.keys(batch).length > 0) {
+        onBatch(batch);
+      }
     }
     return out;
   }

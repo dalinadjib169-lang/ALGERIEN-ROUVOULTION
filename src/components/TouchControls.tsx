@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Crosshair, Shield, Swords, ArrowUpRight, RotateCw, RefreshCw } from 'lucide-react';
+import { Crosshair, Shield, Swords, ArrowUpRight, RotateCw, RefreshCw, Zap, Target } from 'lucide-react';
 import { HudSnapshot } from '../game/types';
 
 interface TouchControlsProps {
@@ -7,6 +7,8 @@ interface TouchControlsProps {
   onMove: (x: number, y: number) => void;
   onAimDelta: (dx: number, dy: number) => void;
   onFire: (firing: boolean) => void;
+  onAim: (aiming: boolean) => void;
+  onSprint: (sprinting: boolean) => void;
   onCover: () => void;
   onVault: () => void;
   onMelee: () => void;
@@ -19,12 +21,16 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
   onMove,
   onAimDelta,
   onFire,
+  onAim,
+  onSprint,
   onCover,
   onVault,
   onMelee,
   onDodge,
   onReload,
 }) => {
+  const [sprinting, setSprinting] = useState(false);
+  const [adsOn, setAdsOn] = useState(false);
   const [knob, setKnob] = useState({ x: 0, y: 0 });
   const stickIdRef = useRef<number | null>(null);
   const stickOriginRef = useRef({ x: 0, y: 0 });
@@ -98,34 +104,71 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
         onPointerCancel={handleAimEnd}
       />
 
-      {/* Left virtual joystick */}
-      <div
-        className="pointer-events-auto fixed bottom-20 left-5 flex h-28 w-28 items-center justify-center rounded-full border border-[#ece6d8]/25 bg-[#0f1115]/55 safe-left safe-bottom"
-        onPointerDown={handleStickStart}
-        onPointerMove={handleStickMove}
-        onPointerUp={handleStickEnd}
-        onPointerCancel={handleStickEnd}
-        aria-label="Movement joystick"
-      >
+      {/* Left virtual joystick + Sprint control */}
+      <div className="pointer-events-auto fixed bottom-14 left-4 flex items-end gap-2.5 safe-left safe-bottom">
         <div
-          className="h-12 w-12 rounded-full border border-[#e59a32]/80 bg-[#e59a32]/35"
-          style={{ transform: `translate(${knob.x}px, ${knob.y}px)` }}
-        />
+          className="flex h-28 w-28 touch-none items-center justify-center rounded-full border border-[#ece6d8]/25 bg-[#0f1115]/48"
+          onPointerDown={handleStickStart}
+          onPointerMove={handleStickMove}
+          onPointerUp={handleStickEnd}
+          onPointerCancel={handleStickEnd}
+          aria-label="Movement joystick"
+        >
+          <div
+            className="h-11 w-11 rounded-full border border-[#e59a32]/85 bg-[#e59a32]/35"
+            style={{ transform: `translate(${knob.x}px, ${knob.y}px)` }}
+          />
+        </div>
+        <button
+          type="button"
+          onPointerDown={(e) => {
+            e.stopPropagation();
+            const next = !sprinting;
+            setSprinting(next);
+            onSprint(next);
+          }}
+          className={`flex h-11 w-11 touch-none flex-col items-center justify-center rounded-full border text-[9px] font-semibold uppercase tracking-wide ${
+            sprinting
+              ? 'border-[#e59a32] bg-[#e59a32]/40 text-[#ece6d8]'
+              : 'border-[#ece6d8]/25 bg-[#0f1115]/55 text-[#ece6d8]/85'
+          }`}
+          aria-label="Toggle sprint"
+        >
+          <Zap className="h-4 w-4" />
+          <span>Run</span>
+        </button>
       </div>
 
-      {/* Right tactical action cluster */}
-      <div className="pointer-events-auto fixed bottom-20 right-4 flex flex-col items-end gap-2.5 safe-right safe-bottom">
-        <div className="flex items-center gap-2">
+      {/* Right tactical action cluster (wide unobstructed center) */}
+      <div className="pointer-events-auto fixed bottom-14 right-4 flex flex-col items-end gap-2 safe-right safe-bottom">
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onPointerDown={(e) => {
+              e.stopPropagation();
+              const next = !adsOn;
+              setAdsOn(next);
+              onAim(next);
+            }}
+            className={`flex h-11 w-11 touch-none items-center justify-center rounded-lg border ${
+              adsOn
+                ? 'border-[#e59a32] bg-[#e59a32]/40 text-[#ece6d8]'
+                : 'border-[#ece6d8]/25 bg-[#0f1115]/60 text-[#ece6d8]'
+            }`}
+            aria-label="Toggle aim"
+          >
+            <Target className="h-5 w-5" />
+          </button>
           <button
             type="button"
             onPointerDown={(e) => {
               e.stopPropagation();
               onReload();
             }}
-            className="flex h-12 w-12 items-center justify-center rounded-lg border border-[#ece6d8]/25 bg-[#0f1115]/75 text-[#ece6d8] active:bg-[#e59a32]/30"
+            className="flex h-11 w-11 touch-none items-center justify-center rounded-lg border border-[#ece6d8]/25 bg-[#0f1115]/60 text-[#ece6d8] active:bg-[#e59a32]/30"
             aria-label="Reload"
           >
-            <RefreshCw className="h-5 w-5" />
+            <RefreshCw className="h-4 w-4" />
           </button>
           <button
             type="button"
@@ -133,10 +176,10 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
               e.stopPropagation();
               onDodge();
             }}
-            className="flex h-12 w-12 items-center justify-center rounded-lg border border-[#ece6d8]/25 bg-[#0f1115]/75 text-[#ece6d8] active:bg-[#e59a32]/30"
+            className="flex h-11 w-11 touch-none items-center justify-center rounded-lg border border-[#ece6d8]/25 bg-[#0f1115]/60 text-[#ece6d8] active:bg-[#e59a32]/30"
             aria-label="Dodge roll"
           >
-            <RotateCw className="h-5 w-5" />
+            <RotateCw className="h-4 w-4" />
           </button>
           <button
             type="button"
@@ -144,8 +187,8 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
               e.stopPropagation();
               onVault();
             }}
-            className={`flex h-12 w-12 items-center justify-center rounded-lg border text-[#ece6d8] active:bg-[#e59a32]/40 ${
-              hud.canVault ? 'border-[#e59a32] bg-[#e59a32]/35' : 'border-[#ece6d8]/25 bg-[#0f1115]/75'
+            className={`flex h-11 w-11 touch-none items-center justify-center rounded-lg border text-[#ece6d8] active:bg-[#e59a32]/40 ${
+              hud.canVault ? 'border-[#e59a32] bg-[#e59a32]/35' : 'border-[#ece6d8]/25 bg-[#0f1115]/60'
             }`}
             aria-label="Vault or jump"
           >
@@ -153,21 +196,21 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
           </button>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onPointerDown={(e) => {
               e.stopPropagation();
               onCover();
             }}
-            className={`flex h-14 w-14 flex-col items-center justify-center rounded-lg border text-[10px] font-semibold tracking-wide text-[#ece6d8] active:bg-[#e59a32]/40 ${
+            className={`flex h-13 w-13 touch-none flex-col items-center justify-center rounded-lg border text-[9px] font-semibold tracking-wide text-[#ece6d8] active:bg-[#e59a32]/40 ${
               hud.inCover || hud.canCover
-                ? 'border-[#e59a32] bg-[#e59a32]/30'
-                : 'border-[#ece6d8]/25 bg-[#0f1115]/75'
+                ? 'border-[#e59a32] bg-[#e59a32]/32'
+                : 'border-[#ece6d8]/25 bg-[#0f1115]/60'
             }`}
             aria-label="Cover"
           >
-            <Shield className="h-5 w-5" />
+            <Shield className="h-4 w-4" />
             <span>{hud.canTransferCover ? 'Move' : 'Cover'}</span>
           </button>
 
@@ -177,16 +220,16 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
               e.stopPropagation();
               onMelee();
             }}
-            className={`flex h-14 w-14 flex-col items-center justify-center rounded-lg border text-[10px] font-semibold tracking-wide text-[#ece6d8] active:bg-[#d94b3d]/50 ${
+            className={`flex h-13 w-13 touch-none flex-col items-center justify-center rounded-lg border text-[9px] font-semibold tracking-wide text-[#ece6d8] active:bg-[#d94b3d]/50 ${
               hud.canCounter
                 ? 'border-[#d94b3d] bg-[#d94b3d]/45'
                 : hud.canMelee
                   ? 'border-[#e59a32] bg-[#e59a32]/40'
-                  : 'border-[#ece6d8]/25 bg-[#0f1115]/75'
+                  : 'border-[#ece6d8]/25 bg-[#0f1115]/60'
             }`}
             aria-label="Strike"
           >
-            <Swords className="h-5 w-5" />
+            <Swords className="h-4 w-4" />
             <span>{hud.canCounter ? 'Counter' : 'Strike'}</span>
           </button>
 
@@ -201,11 +244,11 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
               onFire(false);
             }}
             onPointerCancel={() => onFire(false)}
-            className="flex h-18 w-18 flex-col items-center justify-center rounded-full border-2 border-[#e59a32] bg-[#e59a32]/85 text-[#0f1115] active:scale-95"
+            className="flex h-16 w-16 touch-none flex-col items-center justify-center rounded-full border-2 border-[#e59a32] bg-[#e59a32]/82 text-[#0f1115] active:scale-95"
             aria-label="Fire weapon"
           >
-            <Crosshair className="h-7 w-7" />
-            <span className="text-[10px] font-bold uppercase tracking-wider">Fire</span>
+            <Crosshair className="h-6 w-6" />
+            <span className="text-[9px] font-bold uppercase tracking-wider">Fire</span>
           </button>
         </div>
       </div>
