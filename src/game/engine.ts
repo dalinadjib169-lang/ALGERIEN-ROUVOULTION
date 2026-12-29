@@ -192,7 +192,9 @@ export class SaharaWarriorEngine {
   private fireCooldown = 0;
   private reloading = false;
   private reloadTimer = 0;
+  private reloadMagInserted = false;
   private muzzleFlashTimer = 0;
+  private lastMoveZ = 0;
 
   // Melee combo
   private meleeStep = 0;
@@ -479,9 +481,12 @@ export class SaharaWarriorEngine {
 
   private attachHeroToPlayerRig(): void {
     if (!this.playerRig || !this.heroLoaded) return;
-    // Completely hide the procedural low-poly hero meshes
+    // Completely hide the procedural low-poly hero meshes ONLY after real hero is validated
     this.playerRig.bodyPivot.visible = false;
-    this.playerRig.root.add(this.heroLoaded.root);
+    if (this.heroLoaded.root.parent !== this.playerRig.root) {
+      this.playerRig.root.add(this.heroLoaded.root);
+    }
+    this.heroLoaded.root.visible = true;
     this.heroLoaded.root.rotation.y = Math.PI; // Mixamo forward (+Z) -> game forward (-Z)
     this.syncHeroWeapons();
   }
@@ -495,8 +500,9 @@ export class SaharaWarriorEngine {
 
     const active = this.heroHandWeapons.get(this.weaponId);
     if (active) {
-      // Mounted to scene root; exact two-handed world transform solved every frame in updateHeroWeaponGrip()
+      // Mounted to scene root; exact two-handed / right-hand transform solved every frame in updateHeroWeaponGrip()
       active.group.scale.setScalar(1);
+      active.group.visible = true;
       this.scene.add(active.group);
 
       if (!this.heroMuzzlePoint) this.heroMuzzlePoint = new THREE.Object3D();
@@ -506,6 +512,13 @@ export class SaharaWarriorEngine {
       if (!this.heroEjectionPoint) this.heroEjectionPoint = new THREE.Object3D();
       this.heroEjectionPoint.position.copy(active.ejectionLocalPos);
       active.group.add(this.heroEjectionPoint);
+
+      // Move dynamic muzzle PointLight onto the real weapon barrel tip!
+      if (this.playerRig?.flashLight) {
+        this.playerRig.flashLight.parent?.remove(this.playerRig.flashLight);
+        this.playerRig.flashLight.position.set(0, 0, -0.15);
+        this.heroMuzzlePoint.add(this.playerRig.flashLight);
+      }
     }
 
     // Secondary weapon slung diagonally across the hero's back (Spine2 bone)
@@ -522,8 +535,10 @@ export class SaharaWarriorEngine {
   }
 
   /**
-   * Aligns the active real rifle (HK416 / SMG / Shotgun / Sniper) cleanly across
-   * BOTH hero hands (RightHand trigger grip -> LeftHand handguard support) every frame!
+   * Aligns the active real rifle (HK416 / SMG / Shotgun / Sniper / Pistol / LMG) cleanly
+   * in the hero's RightHand grip, using two-handed RightHand->LeftHand alignment whenever
+   * the support hand is genuinely ahead of the trigger hand (prevents sideways barrel during
+   * rifle_walk / block / turn clips) and holding a natural canted reload pose while reloading.
    */
   private updateHeroWeaponGrip(): void {
     if (!this.heroLoaded) return;
@@ -537,7 +552,7 @@ export class SaharaWarriorEngine {
 
     this.heroLoaded.root.updateMatrixWorld(true);
 
-    // During melee / breakdance / capoeira / death, sling rifle cleanly against back/right hand
+    // During melee / breakdance / capoeira / death, sling rifle cleanly against back
     const isMeleeOrDeath =
       this.phase === 'defeat' ||
       this.actionState === 'punch' ||
@@ -557,28 +572,40 @@ export class SaharaWarriorEngine {
       return;
     }
 
-    rh.getWorldPosition(_v1); // Trigger hand position
+    rh.getWorldPosition(_v1); // Trigger hand palm position
+    const fwdX = -Math.sin(this.playerYaw);
+    const fwdZ = -Math.cos(this.playerYaw);
+
     if (lh && !this.reloading) {
       lh.getWorldPosition(_v2); // Support hand position
       _v3.subVectors(_v2, _v1);
-      if (_v3.lengthSq() > 0.015) {
-        _v3.normalize();
-        // Slight offset so pistol grip sits snugly inside RightHand palm
-        active.group.position.copy(_v1).addScaledVector(_v3, 0.06);
-        active.group.position.y += 0.025;
-        // Aim weapon barrel (-Z) directly along RightHand -> LeftHand line
-        _camLook.copy(active.group.position).add(_v3);
-        active.group.up.set(0, 1, 0);
-        active.group.lookAt(_camLook);
-        // Flip 180 because lookAt points +Z toward target while HK416 barrel points -Z!
-        active.group.rotateY(Math.PI);
-        return;
+      const handDist = _v3.length();
+      if (handDist >= 0.2 && handDist <= 0.72) {
+        _v3.divideScalar(handDist);
+        const fwdDot = _v3.x * fwdX + _v3.z * fwdZ;
+        // Only trust RH->LH vector when left hand is genuinely ahead of right hand
+        if (fwdDot > 0.42) {
+          active.group.position.copy(_v1).addScaledVector(_v3, 0.05);
+          active.group.position.y += 0.02;
+          _camLook.copy(active.group.position).add(_v3);
+          active.group.up.set(0, 1, 0);
+          active.group.lookAt(_camLook);
+          // lookAt points +Z toward target; HK416 barrel points -Z
+          active.group.rotateY(Math.PI);
+          return;
+        }
       }
     }
 
-    // Fallback during reload: follow RightHand position with forward pitch
+    // Anchored forward fallback for reload / rifle_walk / block / turn poses
     active.group.position.copy(_v1);
-    active.group.rotation.set(-0.25, this.playerYaw, 0.12);
+    active.group.position.x += fwdX * 0.04;
+    active.group.position.z += fwdZ * 0.04;
+    active.group.position.y += 0.02;
+    const pitch = this.reloading ? -0.34 : -0.08;
+    const roll = this.reloading ? 0.42 : 0;
+    active.group.rotation.order = 'YXZ';
+    active.group.rotation.set(pitch, this.playerYaw + (this.reloading ? -0.22 : 0), roll);
   }
 
   private upgradeEnemiesWithRealModels(): void {
@@ -772,6 +799,14 @@ export class SaharaWarriorEngine {
       this.mats = null;
     }
     if (this.playerRig) {
+      // CRITICAL: Detach real hero & its dynamic muzzle light BEFORE disposing procedural rig!
+      if (this.heroLoaded && this.heroLoaded.root.parent === this.playerRig.root) {
+        this.playerRig.root.remove(this.heroLoaded.root);
+      }
+      if (this.playerRig.flashLight && this.playerRig.flashLight.parent === this.heroMuzzlePoint) {
+        this.heroMuzzlePoint?.remove(this.playerRig.flashLight);
+        this.playerRig.muzzlePoint.add(this.playerRig.flashLight);
+      }
       if (this.playerRig.muzzleFlash.parent === this.scene) {
         this.scene.remove(this.playerRig.muzzleFlash);
       }
@@ -833,6 +868,13 @@ export class SaharaWarriorEngine {
   private clearEntitiesAndFx(): void {
     for (const e of this.enemies) {
       e.animCtrl?.dispose();
+      // Detach imported/cloned models before rig disposal so cached template geometries remain valid
+      if (e.modelLoaded?.root.parent === e.rig.root) {
+        e.rig.root.remove(e.modelLoaded.root);
+      }
+      if (e.bruteMesh?.parent === e.rig.root) {
+        e.rig.root.remove(e.bruteMesh);
+      }
       e.modelLoaded?.dispose();
       this.scene.remove(e.rig.root);
       e.rig.dispose();
@@ -967,6 +1009,9 @@ export class SaharaWarriorEngine {
     this.sound.setMusicDucked(false);
     this.sound.startMusic(m.theme === 'fortress' ? 'adrenaline' : 'battle');
     this.showBanner(m.title, `${m.zones[0].label} · ${m.zones[0].objective}`, 2.6);
+    console.info(
+      `[THAWRA] Mission started: ${m.id} | heroReady=${this.heroReady} | heroVisible=${Boolean(this.heroLoaded?.root.visible)} | proceduralHidden=${this.playerRig ? !this.playerRig.bodyPivot.visible : 'n/a'} | weapon=${this.weaponId} (${this.heroHandWeapons.get(this.weaponId)?.sourceFile ?? 'fallback'}) | mixerActive=${Boolean(this.heroAnim)}`,
+    );
     this.pushHud(true);
   }
 
@@ -1029,7 +1074,12 @@ export class SaharaWarriorEngine {
     if (this.reloading || this.magAmmo[this.weaponId] >= def.magSize || this.reserveAmmo[this.weaponId] <= 0) return;
     this.reloading = true;
     this.reloadTimer = def.reloadTime;
-    this.heroAnim?.playOneShot('reload', 1.15, 0.1);
+    this.reloadMagInserted = false;
+    if (this.heroAnim) {
+      const clipDur = this.heroAnim.getClipDuration('reload') || 3.3;
+      const syncSpeed = Math.max(0.9, clipDur / Math.max(0.4, def.reloadTime));
+      this.heroAnim.playOneShot('reload', syncSpeed, 0.1, Math.max(0.35, def.reloadTime - 0.1));
+    }
     this.sound.playReload(false);
     this.pushHud(true);
   }
@@ -1255,6 +1305,11 @@ export class SaharaWarriorEngine {
       this.setWeapon('lmg');
     } else if (e.code === 'KeyQ' || e.code === 'KeyB') {
       this.triggerBlock();
+    } else if (e.code === 'KeyG') {
+      if (this.phase === 'playing' && !this.actionState && this.heroAnim?.has('gunplay')) {
+        this.heroAnim.playOneShot('gunplay', 1.25, 0.1, 1.35);
+        this.sound.playWeaponSwitch();
+      }
     } else if (e.code === 'KeyM') {
       this.toggleMute();
     }
@@ -1585,16 +1640,21 @@ export class SaharaWarriorEngine {
       this.health = Math.min(this.maxHealth, this.health + rate * rawDt);
     }
 
-    // Reload timer
+    // Reload timer with synchronized 3-stage audio (mag-out -> mag-insert -> bolt rack)
     if (this.reloading) {
+      const def = WEAPONS[this.weaponId];
       this.reloadTimer -= rawDt;
+      if (!this.reloadMagInserted && this.reloadTimer <= def.reloadTime * 0.52) {
+        this.reloadMagInserted = true;
+        this.sound.playReloadMagInsert();
+      }
       if (this.reloadTimer <= 0) {
-        const def = WEAPONS[this.weaponId];
         const need = def.magSize - this.magAmmo[this.weaponId];
         const take = Math.min(need, this.reserveAmmo[this.weaponId]);
         this.magAmmo[this.weaponId] += take;
         this.reserveAmmo[this.weaponId] -= take;
         this.reloading = false;
+        this.reloadMagInserted = false;
         this.sound.playReload(true);
       }
     }
@@ -1685,9 +1745,14 @@ export class SaharaWarriorEngine {
       }
 
       if (p >= 1) {
-        if (this.actionState === 'coverTransfer' && this.transferTarget) {
+        const finishedAction = this.actionState;
+        if (finishedAction === 'coverTransfer' && this.transferTarget) {
           this.currentCover = this.transferTarget;
           this.transferTarget = null;
+        }
+        if ((finishedAction === 'jump' || finishedAction === 'vault') && this.heroAnim?.has('jumpDown')) {
+          this.heroAnim.playOneShot('jumpDown', 1.35, 0.08, 0.34);
+          this.spawnSandBurst(this.playerPos.x, this.playerPos.z, 2.0);
         }
         this.actionState = null;
       }
@@ -1819,6 +1884,17 @@ export class SaharaWarriorEngine {
             locoKey = this.heroAnim.has('crouchCover') ? 'crouchCover' : 'aimIdle';
           }
         } else if (len > 0.12) {
+          // Sharp forward<->back reversal triggers real run_turn.fbx
+          if (
+            this.lastMoveZ !== 0 &&
+            Math.sign(iz) !== Math.sign(this.lastMoveZ) &&
+            Math.abs(iz) > 0.55 &&
+            Math.abs(this.lastMoveZ) > 0.55 &&
+            this.heroAnim.has('runTurn') &&
+            !this.heroAnim.isLocked()
+          ) {
+            this.heroAnim.playOneShot('runTurn', 1.5, 0.08, 0.38);
+          }
           if (Math.abs(ix) > Math.abs(iz) * 1.15) {
             locoKey = ix < 0 ? 'strafeLeft' : 'strafeRight';
           } else if (iz > 0.15) {
@@ -1829,6 +1905,7 @@ export class SaharaWarriorEngine {
             locoKey = 'run';
           }
         }
+        this.lastMoveZ = Math.abs(iz) > 0.25 ? iz : this.lastMoveZ * 0.85;
         this.heroAnim.setLocomotion(locoKey, Math.max(0.8, len * (this.isSprinting ? 1.42 : 1.15)));
         this.heroAnim.update(dt);
         this.updateHeroWeaponGrip();
@@ -1902,27 +1979,37 @@ export class SaharaWarriorEngine {
     this.screenShake = Math.max(this.screenShake, def.recoilKick * 6.5);
     this.sound.playGunshot(this.weaponId, false);
 
-    // Muzzle flash & world origin
+    // Muzzle flash & world origin at real HK416 / weapon barrel tip
     const origin = new THREE.Vector3();
     if (this.playerRig) {
       if (this.heroLoaded && this.heroMuzzlePoint) {
         this.heroMuzzlePoint.getWorldPosition(origin);
-        // Move flash onto real weapon tip cleanly
+        this.heroMuzzlePoint.getWorldQuaternion(_quat);
         this.playerRig.muzzleFlash.parent?.remove(this.playerRig.muzzleFlash);
         this.scene.add(this.playerRig.muzzleFlash);
         this.playerRig.muzzleFlash.position.copy(origin);
+        this.playerRig.muzzleFlash.quaternion.copy(_quat);
+        this.playerRig.muzzleFlash.rotateX(-Math.PI / 2);
       } else {
         this.playerRig.muzzlePoint.getWorldPosition(origin);
       }
       this.playerRig.muzzleFlash.visible = true;
-      this.playerRig.muzzleFlash.scale.setScalar(def.muzzleScale * (0.85 + Math.random() * 0.35));
-      this.playerRig.muzzleFlash.rotation.z = Math.random() * Math.PI * 2;
-      if (this.playerRig.flashLight) this.playerRig.flashLight.intensity = 4.2;
-      this.muzzleFlashTimer = 0.055;
-      if (this.heroAnim && !this.actionState && !this.reloading) {
-        this.heroAnim.playOneShot('firing', 1.4, 0.05);
+      this.playerRig.muzzleFlash.scale.setScalar(def.muzzleScale * (1.05 + Math.random() * 0.4));
+      this.playerRig.muzzleFlash.rotateY(Math.random() * Math.PI * 2);
+      if (this.playerRig.flashLight) this.playerRig.flashLight.intensity = 5.5;
+      this.muzzleFlashTimer = 0.065;
+      // Only trigger standing firing recoil kick when stationary so running/strafing clips stay fluid
+      const movingFast =
+        Math.abs(this.moveVec.x) > 0.25 ||
+        Math.abs(this.moveVec.y) > 0.25 ||
+        this.keys.has('KeyW') ||
+        this.keys.has('KeyA') ||
+        this.keys.has('KeyS') ||
+        this.keys.has('KeyD');
+      if (this.heroAnim && !this.actionState && !this.reloading && !movingFast) {
+        this.heroAnim.playOneShot('firing', 1.45, 0.04, 0.06);
       }
-      // Eject brass shell casing from actual receiver ejection port!
+      // Eject real brass shell casing from actual receiver ejection port!
       const ejectOrigin = new THREE.Vector3();
       if (this.heroLoaded && this.heroEjectionPoint) {
         this.heroEjectionPoint.getWorldPosition(ejectOrigin);
@@ -2556,7 +2643,13 @@ export class SaharaWarriorEngine {
   }
 
   private spawnShell(origin: THREE.Vector3, color: number, speed: number): void {
-    const mat = new THREE.MeshStandardMaterial({ color, metalness: 0.9, roughness: 0.25 });
+    const mat = new THREE.MeshStandardMaterial({
+      color,
+      metalness: 0.92,
+      roughness: 0.22,
+      emissive: 0x3b2a0a,
+      emissiveIntensity: 0.45,
+    });
     const geo =
       this.weaponId === 'sniper'
         ? this.bulletCasingGeos['50bmg'] ?? this.geoShell
@@ -2567,14 +2660,15 @@ export class SaharaWarriorEngine {
             : this.bulletCasingGeos['556'] ?? this.geoShell;
     const mesh = new THREE.Mesh(geo, mat);
     mesh.position.copy(origin);
+    mesh.scale.setScalar(1.35);
     this.scene.add(mesh);
-    const vel = new THREE.Vector3(speed * (0.65 + Math.random() * 0.45), 2.4 + Math.random() * 1.4, (Math.random() - 0.5) * 1.4);
+    const vel = new THREE.Vector3(speed * (0.68 + Math.random() * 0.42), 2.8 + Math.random() * 1.4, (Math.random() - 0.5) * 1.2);
     vel.applyAxisAngle(_up, this.playerYaw);
     this.shells.push({
       mesh,
       vel,
       angVel: new THREE.Vector3(Math.random() * 18, Math.random() * 14, Math.random() * 18),
-      life: 1.5,
+      life: 1.8,
       clinked: false,
     });
   }

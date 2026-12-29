@@ -88,7 +88,26 @@ export class HeroAnimationController {
     return this.actions.has(key);
   }
 
-  public play(key: MixamoAnimKey, fadeSec = 0.16, forceRestart = false, speed = 1.0): boolean {
+  public getClipDuration(key: MixamoAnimKey): number {
+    const act = this.actions.get(key);
+    return act ? act.getClip().duration : 0;
+  }
+
+  public getCurrentKey(): MixamoAnimKey | null {
+    return this.currentKey;
+  }
+
+  public isLocked(): boolean {
+    return this.oneShotLockTimer > 0;
+  }
+
+  public play(
+    key: MixamoAnimKey,
+    fadeSec = 0.16,
+    forceRestart = false,
+    speed = 1.0,
+    lockOverrideSec?: number,
+  ): boolean {
     const next = this.actions.get(key);
     if (!next) return false;
 
@@ -115,16 +134,16 @@ export class HeroAnimationController {
     const isDeath = DEATH_KEYS.has(key);
     if (isOneShot && !isDeath) {
       const dur = next.getClip().duration / Math.max(0.25, speed);
-      this.oneShotLockTimer = Math.max(0.18, dur - 0.12);
+      this.oneShotLockTimer = lockOverrideSec !== undefined ? lockOverrideSec : Math.max(0.18, dur - 0.12);
     } else if (isDeath) {
       this.oneShotLockTimer = 99;
     }
     return true;
   }
 
-  public playOneShot(key: MixamoAnimKey, speed = 1.0, fadeSec = 0.1): boolean {
+  public playOneShot(key: MixamoAnimKey, speed = 1.0, fadeSec = 0.1, lockOverrideSec?: number): boolean {
     if (!this.actions.has(key)) return false;
-    return this.play(key, fadeSec, true, speed);
+    return this.play(key, fadeSec, true, speed, lockOverrideSec);
   }
 
   public setLocomotion(key: MixamoAnimKey, speed = 1.0): void {

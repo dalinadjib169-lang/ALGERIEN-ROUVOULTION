@@ -457,17 +457,29 @@ export function createCharacterRig(
       });
     },
     dispose: () => {
-      root.traverse((obj) => {
-        if ((obj as THREE.Mesh).isMesh) {
-          const mesh = obj as THREE.Mesh;
-          mesh.geometry.dispose();
-          const m = mesh.material;
-          if (m !== contactShadowMat) {
-            if (Array.isArray(m)) m.forEach((x) => x.dispose());
-            else m.dispose();
+      const disposeTree = (target: THREE.Object3D) => {
+        target.traverse((obj) => {
+          if ((obj as THREE.Mesh).isMesh) {
+            const mesh = obj as THREE.Mesh;
+            mesh.geometry.dispose();
+            const m = mesh.material;
+            if (m !== contactShadowMat) {
+              if (Array.isArray(m)) m.forEach((x) => x.dispose());
+              else m.dispose();
+            }
           }
-        }
-      });
+        });
+      };
+      // Only dispose procedural rig parts — NEVER traverse externally attached imported hero/enemy/weapon roots!
+      disposeTree(bodyPivot);
+      disposeTree(shadow);
+      if (telegraphRing) disposeTree(telegraphRing);
+      if (muzzleFlash.parent !== bodyPivot && !bodyPivot.getObjectById(muzzleFlash.id)) {
+        muzzleFlash.geometry.dispose();
+        const fm = muzzleFlash.material;
+        if (Array.isArray(fm)) fm.forEach((x) => x.dispose());
+        else fm.dispose();
+      }
     },
   };
 }

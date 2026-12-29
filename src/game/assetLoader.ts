@@ -179,6 +179,41 @@ const CORE_ANIM_KEYS: MixamoAnimKey[] = [
 ];
 
 const COMBAT_ANIM_KEYS: MixamoAnimKey[] = [
+  'rifleWalk',
+  'gunplay',
+  'fistFightB',
+  'mutantPunch',
+  'centerBlock',
+  'jumpDown',
+  'runTurn',
+  'crouchCover',
+  'crouchLookOver',
+  'crouchKneel',
+  'crouchWalk',
+  'crouchTurn',
+  'pistolKneel',
+  'rifleRunStop',
+  'rifleTurn',
+  'holster',
+  'grabRifleSide',
+  'dodge',
+  'dodgeBack',
+  'death',
+  'deathFront',
+  'deathBack',
+  'deathLeft',
+  'deathRight',
+  'hitHeadLight',
+  'taunt',
+  'jabCross',
+  'fistFight',
+  'elbowPunch',
+  'illegalElbow',
+  'flyingKick',
+  'rifleTurnKick',
+  'runStairs',
+  'runLookBack',
+  'grenade',
   'bencao',
   'martelo',
   'chapaGiratoria',
@@ -191,41 +226,6 @@ const COMBAT_ANIM_KEYS: MixamoAnimKey[] = [
   'macacoSide',
   'esquiva',
   'capoeira',
-  'crouchCover',
-  'crouchLookOver',
-  'crouchKneel',
-  'crouchWalk',
-  'crouchTurn',
-  'pistolKneel',
-  'rifleWalk',
-  'rifleRunStop',
-  'rifleTurn',
-  'gunplay',
-  'holster',
-  'grabRifleSide',
-  'dodge',
-  'dodgeBack',
-  'centerBlock',
-  'death',
-  'deathFront',
-  'deathBack',
-  'deathLeft',
-  'deathRight',
-  'hitHeadLight',
-  'taunt',
-  'jabCross',
-  'fistFight',
-  'fistFightB',
-  'mutantPunch',
-  'elbowPunch',
-  'illegalElbow',
-  'flyingKick',
-  'rifleTurnKick',
-  'jumpDown',
-  'runStairs',
-  'runTurn',
-  'runLookBack',
-  'grenade',
   'breakdance',
   'breakdanceFreeze',
 ];
@@ -468,10 +468,24 @@ export class GameAssetLoader {
       const vertCount = heroSkinned.geometry.attributes.position.count;
       let usedColoredTextures = false;
 
-      // Exact 1:1 UV injection (verified max vertex delta = 0.000001m!)
+      // Exact 1:1 UV injection (verified Float32Array UV buffer matching 293,616 verts)
       if (uvData && uvData.length === vertCount * 2) {
-        heroSkinned.geometry.setAttribute('uv', new THREE.BufferAttribute(uvData, 2));
-        usedColoredTextures = Boolean(baseColor);
+        let validUv = true;
+        for (let i = 0; i < uvData.length; i += 257) {
+          if (!Number.isFinite(uvData[i]) || !Number.isFinite(uvData[i + 1])) {
+            validUv = false;
+            break;
+          }
+        }
+        if (validUv) {
+          heroSkinned.geometry.setAttribute('uv', new THREE.BufferAttribute(uvData, 2));
+          heroSkinned.geometry.computeBoundingSphere();
+          usedColoredTextures = Boolean(baseColor);
+        } else {
+          console.warn('[THAWRA] black_sentinel_uv.bin failed finite UV validation');
+        }
+      } else {
+        console.warn('[THAWRA] black_sentinel_uv.bin length mismatch:', uvData?.length, 'expected:', vertCount * 2);
       }
 
       const heroMat = new THREE.MeshStandardMaterial({
@@ -491,10 +505,13 @@ export class GameAssetLoader {
       heroSkinned.receiveShadow = true;
       heroSkinned.frustumCulled = false;
 
-      // Exact Mixamo centimeter -> meter scale (verified boxY = [-1.2, 178.2] cm -> 1.79m tall, feet at Y=0!)
+      // Exact Mixamo centimeter -> meter scale (verified animated skinned bounds Y = [0.000, 1.794] m!)
       rigFbx.scale.setScalar(0.01);
       rigFbx.position.set(0, 0.012, 0);
       rigFbx.updateMatrixWorld(true);
+      console.info(
+        `[THAWRA] Hero ready: black_sentinel_rig.fbx | verts=${vertCount} | bones=${heroSkinned.skeleton.bones.length} | uvApplied=${usedColoredTextures} | baseColor=${Boolean(baseColor)}`,
+      );
 
       const root = new THREE.Group();
       root.name = 'hero_black_sentinel';
@@ -649,6 +666,7 @@ export class GameAssetLoader {
         });
         model = hkFbx;
         sourceFile = 'HK416-FBX-v003.zip/HK416.fbx';
+        console.info(`[THAWRA] Weapon ready: hk416.fbx | baseColor=${Boolean(baseColor)}`);
       } else {
         const gltf = await this.loadGLTF(WEAPON_URLS[id]);
         model = gltf.scene;

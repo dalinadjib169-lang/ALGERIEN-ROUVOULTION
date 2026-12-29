@@ -382,6 +382,12 @@ export class SoundEngine {
     osc.stop(now + 0.095);
   }
 
+  public playReloadMagInsert(): void {
+    if (!this.ready()) return;
+    if (this.playBuffer('switchWeapon', 0.56, 1.28, 0.36, 0.04)) return;
+    this.playReload(false);
+  }
+
   public playBodyFall(fast = false, distance = 8): void {
     if (!this.ready() || !this.throttle('fall', 110)) return;
     const atten = Math.max(0.28, Math.min(1, 1 - distance / 46));
