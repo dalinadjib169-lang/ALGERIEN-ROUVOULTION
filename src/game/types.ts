@@ -8,7 +8,7 @@ export type GamePhase =
   | 'victory'
   | 'defeat';
 
-export type WeaponId = 'carbine' | 'smg' | 'shotgun' | 'sniper';
+export type WeaponId = 'carbine' | 'smg' | 'shotgun' | 'sniper' | 'pistol' | 'lmg';
 
 export interface WeaponDef {
   id: WeaponId;

@@ -57,6 +57,7 @@ interface EnemyEntity {
   telegraphLabel: string;
   modelLoaded?: LoadedEnemy | null;
   animCtrl?: EnemyAnimationController | null;
+  bruteMesh?: THREE.Group | null;
 }
 
 interface SandBurstFX {
@@ -66,6 +67,7 @@ interface SandBurstFX {
   cols: number;
   rows: number;
   mat: THREE.MeshBasicMaterial;
+  additive?: boolean;
 }
 
 interface TracerFX {
@@ -120,6 +122,7 @@ export class SaharaWarriorEngine {
   private sunLight: THREE.DirectionalLight;
   private hemiLight: THREE.HemisphereLight;
   private rimLight: THREE.DirectionalLight;
+  private heroFillLight: THREE.DirectionalLight;
 
   // World
   private mission: MissionDef = MISSIONS[0];
@@ -142,9 +145,16 @@ export class SaharaWarriorEngine {
   private heroReady = false;
   private loadingLabel = 'Loading Black Sentinel & HK416...';
   private sandFlipbookTex: THREE.Texture | null = null;
+  private dustCloudTex: THREE.Texture | null = null;
+  private dustBurstTex: THREE.Texture | null = null;
+  private bulletCasingGeos: Partial<Record<'556' | '9mm' | '50bmg', THREE.BufferGeometry>> = {};
   private sandBursts: SandBurstFX[] = [];
   private realPropsGroup = new THREE.Group();
   private geoSandPlane = new THREE.PlaneGeometry(2.6, 2.6);
+  private meleeAnimCursor = 0;
+  private dodgeIsBack = false;
+  private victoryAnimKey: MixamoAnimKey = 'taunt';
+  private defeatAnimKey: MixamoAnimKey = 'death';
   private playerPos = new THREE.Vector3(0, 0, 0);
   private playerYaw = 0;
   private playerAnim: PlayerAnimState = 'idle';
@@ -175,8 +185,8 @@ export class SaharaWarriorEngine {
 
   // Weapons
   private weaponId: WeaponId = 'carbine';
-  private magAmmo: Record<WeaponId, number> = { carbine: 30, smg: 36, shotgun: 8, sniper: 6 };
-  private reserveAmmo: Record<WeaponId, number> = { carbine: 210, smg: 252, shotgun: 48, sniper: 36 };
+  private magAmmo: Record<WeaponId, number> = { carbine: 30, smg: 36, shotgun: 8, sniper: 6, pistol: 15, lmg: 75 };
+  private reserveAmmo: Record<WeaponId, number> = { carbine: 210, smg: 252, shotgun: 48, sniper: 36, pistol: 120, lmg: 300 };
   private fireCooldown = 0;
   private reloading = false;
   private reloadTimer = 0;
@@ -326,6 +336,11 @@ export class SaharaWarriorEngine {
     this.rimLight.position.set(-18, 12, -80);
     this.scene.add(this.rimLight);
 
+    // Subtle front-quarter fill so matte-black Black Sentinel & Algerian flag patch stay crisp
+    this.heroFillLight = new THREE.DirectionalLight(0xfff1dc, 1.05);
+    this.heroFillLight.position.set(-6, 5, 10);
+    this.scene.add(this.heroFillLight);
+
     // Diegetic 3D tactical cover indicators
     this.coverMarker = this.buildMarker(0xe59a32, 0.85);
     this.coverMarker.visible = false;
@@ -404,23 +419,31 @@ export class SaharaWarriorEngine {
       this.pushHud(true);
     }
 
-    // 2. Stream remaining real weapons, core locomotion/fire/reload clips & flipbook VFX in parallel
-    const [sandTex, coreClips, smg, shotgun, sniper, pistol] = await Promise.all([
+    // 2. Stream remaining real weapons (with attachments), core locomotion clips, bullet casings & VFX flipbooks
+    const [sandTex, dustVfx, casingGeos, coreClips, smg, shotgun, sniper, pistol, lmg] = await Promise.all([
       this.assets.loadSandKickFlipbook(),
+      this.assets.loadDustVfx(),
+      this.assets.loadBulletCasingGeometries(),
       this.assets.loadCoreMixamoClips(),
-      this.assets.loadWeaponModel('smg', false),
+      this.assets.loadWeaponModel('smg', true),
       this.assets.loadWeaponModel('shotgun', false),
       this.assets.loadWeaponModel('sniper', true),
-      this.assets.loadWeaponModel('pistol', false),
+      this.assets.loadWeaponModel('pistol', true),
+      this.assets.loadWeaponModel('lmg', false),
     ]);
 
     if (this.disposed) return;
     if (sandTex) this.sandFlipbookTex = sandTex;
+    if (dustVfx.cloud) this.dustCloudTex = dustVfx.cloud;
+    if (dustVfx.burst) this.dustBurstTex = dustVfx.burst;
+    this.bulletCasingGeos = casingGeos;
 
     const weapEntries: [WeaponId, LoadedWeapon | null][] = [
       ['smg', smg],
       ['shotgun', shotgun],
       ['sniper', sniper],
+      ['pistol', pistol],
+      ['lmg', lmg],
     ];
     for (const [id, w] of weapEntries) {
       if (w) {
@@ -434,7 +457,6 @@ export class SaharaWarriorEngine {
         });
       }
     }
-    void pistol;
 
     if (this.heroAnim) {
       this.heroAnim.addClips(coreClips);
@@ -559,12 +581,30 @@ export class SaharaWarriorEngine {
 
   private upgradeEnemiesWithRealModels(): void {
     for (const e of this.enemies) {
-      if (e.modelLoaded || e.state === 'dead') continue;
+      if (e.modelLoaded || e.bruteMesh || e.state === 'dead') continue;
       void this.attachRealEnemyModel(e);
     }
   }
 
   private async attachRealEnemyModel(e: EnemyEntity): Promise<void> {
+    if (e.archetype === 'boss') {
+      const brute = await this.assets.loadBruteBoss(2.65);
+      if (!brute || this.disposed || e.state === 'dead' || !this.enemies.includes(e)) return;
+      e.bruteMesh = brute;
+      e.rig.bodyPivot.visible = false;
+      brute.rotation.y = Math.PI;
+      e.rig.root.add(brute);
+      // Give Iron Dune Juggernaut the real Heavy LMG mounted on right hip/shoulder
+      const lmg = await this.assets.loadWeaponModel('lmg', false);
+      if (lmg && e.bruteMesh) {
+        lmg.group.scale.setScalar(1.38);
+        lmg.group.position.set(0.62, 1.38, -0.35);
+        lmg.group.rotation.set(0.06, Math.PI, 0);
+        brute.add(lmg.group);
+      }
+      return;
+    }
+
     const loaded = await this.assets.loadEnemySoldier(e.archetype);
     if (!loaded || this.disposed || e.state === 'dead' || !this.enemies.includes(e)) {
       loaded?.dispose();
@@ -576,14 +616,22 @@ export class SaharaWarriorEngine {
     loaded.root.rotation.y = Math.PI;
     e.rig.root.add(loaded.root);
 
-    // Attach real animated LMG to Boss/Suppressor right hand
-    if ((e.archetype === 'boss' || e.archetype === 'suppressor') && loaded.rightHandBone) {
-      const w = await this.assets.loadWeaponModel(e.archetype === 'boss' ? 'lmg' : 'carbine', false);
+    // Attach real weapons to enemy soldier hands
+    if (loaded.rightHandBone) {
+      const wId: WeaponId =
+        e.archetype === 'suppressor'
+          ? 'lmg'
+          : e.archetype === 'flanker'
+            ? 'smg'
+            : e.archetype === 'rusher'
+              ? 'pistol'
+              : 'carbine';
+      const w = await this.assets.loadWeaponModel(wId, false);
       if (w && e.modelLoaded && loaded.rightHandBone) {
         const ws = new THREE.Vector3();
         loaded.rightHandBone.getWorldScale(ws);
         const inv = ws.x > 0.001 ? 1 / ws.x : 1;
-        w.group.scale.setScalar(inv * (e.archetype === 'boss' ? 1.25 : 0.95));
+        w.group.scale.setScalar(inv * (e.archetype === 'suppressor' ? 1.05 : 0.92));
         w.group.rotation.set(-Math.PI * 0.4, 0, 0);
         loaded.rightHandBone.add(w.group);
       }
@@ -596,28 +644,64 @@ export class SaharaWarriorEngine {
     const missionRef = this.mission;
 
     const propsToPlace: { name: string; x: number; z: number; size: number; rotY: number }[] = [];
-    for (const cv of this.env.covers.slice(0, 8)) {
+    for (const cv of this.env.covers.slice(0, 12)) {
       const k = cv.placement.kind;
       if (k === 'crate') {
-        propsToPlace.push({ name: 'crate_stack', x: cv.placement.x, z: cv.placement.z, size: 1.9, rotY: cv.placement.rotY ?? 0 });
+        propsToPlace.push({
+          name: Math.abs(cv.placement.x) > 3 ? 'crate_large' : 'crate_stack',
+          x: cv.placement.x,
+          z: cv.placement.z,
+          size: Math.max(1.8, cv.placement.width * 0.85),
+          rotY: cv.placement.rotY ?? 0,
+        });
+      } else if (k === 'wall' || k === 'fortress') {
+        propsToPlace.push({
+          name: cv.placement.destructible ? 'wall_damaged' : 'wall_reinforced',
+          x: cv.placement.x,
+          z: cv.placement.z,
+          size: Math.max(2.6, cv.placement.width * 0.9),
+          rotY: cv.placement.rotY ?? 0,
+        });
       } else if (k === 'vehicle') {
         propsToPlace.push({
           name: this.mission.theme === 'convoy' ? 'truck' : 'suv',
           x: cv.placement.x,
           z: cv.placement.z,
-          size: 4.8,
+          size: 4.9,
           rotY: (cv.placement.rotY ?? 0) + Math.PI * 0.5,
+        });
+      } else if (k === 'boulder') {
+        propsToPlace.push({
+          name: 'rock_sand',
+          x: cv.placement.x,
+          z: cv.placement.z,
+          size: Math.max(2.2, cv.placement.width * 0.95),
+          rotY: cv.placement.rotY ?? 0,
         });
       }
     }
-    // Add flanking background rocks/tents/barrels for richer Algerian military atmosphere
+
+    // Populate explosive barrels with the real barrel GLB
+    for (const b of this.env.barrels.slice(0, 6)) {
+      propsToPlace.push({ name: 'barrel', x: b.pos.x, z: b.pos.z, size: 1.05, rotY: b.pos.x * 0.4 });
+    }
+
+    // Perimeter dressing across ALL remaining extracted GLB props
     const hw = missionRef.corridorHalfWidth;
     for (let i = 0; i < 4; i++) {
-      const z = -12 - i * 18;
-      propsToPlace.push({ name: 'rock_sand', x: (i % 2 === 0 ? -1 : 1) * (hw + 2.2), z, size: 3.4, rotY: i * 1.1 });
-      if (missionRef.theme === 'desert' || missionRef.theme === 'fortress') {
-        propsToPlace.push({ name: 'barrel', x: (i % 2 === 0 ? 1 : -1) * (hw - 1.2), z: z - 4, size: 1.1, rotY: i * 0.5 });
+      const side = i % 2 === 0 ? -1 : 1;
+      const z = -10 - i * 18;
+      propsToPlace.push({ name: 'rock_sand', x: side * (hw + 2.4), z, size: 3.6, rotY: i * 1.1 });
+      propsToPlace.push({ name: 'fence_fortified', x: side * (hw + 0.8), z: z - 6, size: 3.4, rotY: Math.PI * 0.5 });
+      if (i % 2 === 0) {
+        propsToPlace.push({ name: 'tent_canvas', x: side * (hw + 3.8), z: z - 9, size: 5.2, rotY: side * 0.35 });
+      } else {
+        propsToPlace.push({ name: 'rubble_pile', x: -side * (hw - 0.8), z: z - 3, size: 2.6, rotY: i * 0.8 });
       }
+    }
+
+    if (!this.realPropsGroup.parent) {
+      this.scene.add(this.realPropsGroup);
     }
 
     for (const p of propsToPlace) {
@@ -627,8 +711,27 @@ export class SaharaWarriorEngine {
       g.rotation.y = p.rotY;
       this.realPropsGroup.add(g);
     }
-    if (!this.realPropsGroup.parent) {
-      this.scene.add(this.realPropsGroup);
+
+    // Place 2 real PBR static armored soldier sentries guarding the flanking camp
+    const sentry = await this.assets.loadStaticSoldierSentry(1.86);
+    if (sentry && !this.disposed && this.mission === missionRef) {
+      const sL = sentry.clone(true);
+      sL.position.set(-(hw + 0.6), 0, -24);
+      sL.rotation.y = 0.6;
+      const sR = sentry.clone(true);
+      sR.position.set(hw + 0.6, 0, -40);
+      sR.rotation.y = -0.6;
+      this.realPropsGroup.add(sL, sR);
+    }
+
+    // Dramatic fortified outpost compound backdrop on Mission 1 (Desert Camp) & Mission 5 (Citadel Iron Dune)
+    if (missionRef.index === 0 || missionRef.index === 4) {
+      const outpost = await this.assets.loadFortifiedOutpost(30);
+      if (outpost && !this.disposed && this.mission === missionRef) {
+        outpost.position.set(0, 0, -(missionRef.corridorLength + 10));
+        outpost.rotation.y = Math.PI * 0.5;
+        this.realPropsGroup.add(outpost);
+      }
     }
   }
 
@@ -909,7 +1012,10 @@ export class SaharaWarriorEngine {
     this.reloadTimer = 0;
     this.playerRig?.setWeapon(id);
     this.syncHeroWeapons();
-    this.heroAnim?.playOneShot('holster', 1.65, 0.12);
+    if (this.heroAnim) {
+      const drawKey: MixamoAnimKey = this.heroAnim.has('grabRifleSide') ? 'grabRifleSide' : 'holster';
+      this.heroAnim.playOneShot(drawKey, 1.55, 0.1);
+    }
     this.sound.playWeaponSwitch();
     this.pushHud(true);
   }
@@ -1054,11 +1160,18 @@ export class SaharaWarriorEngine {
     this.sound.unlock();
     if (this.phase !== 'playing' || this.actionState || this.dodgeCooldown > 0) return;
     let dx = this.moveVec.x;
+    let dz = -this.moveVec.y;
     if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) dx -= 1;
     if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) dx += 1;
-    if (Math.abs(dx) < 0.1) dx = this.sideLean !== 0 ? this.sideLean : 1;
-    this.dodgeDir.set(Math.sign(dx), 0, 0);
-    this.sideLean = Math.sign(dx);
+    if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) dz += 1;
+    this.dodgeIsBack = dz > 0.4 && Math.abs(dx) < 0.35;
+    if (this.dodgeIsBack) {
+      this.dodgeDir.set(0, 0, 1);
+    } else {
+      if (Math.abs(dx) < 0.1) dx = this.sideLean !== 0 ? this.sideLean : 1;
+      this.dodgeDir.set(Math.sign(dx), 0, 0);
+      this.sideLean = Math.sign(dx);
+    }
     this.currentCover = null;
     this.actionState = 'dodge';
     this.actionDuration = 0.42;
@@ -1066,7 +1179,7 @@ export class SaharaWarriorEngine {
     this.dodgeCooldown = 1.15;
     this.invulnTimer = 0.44;
     this.sound.playVault();
-    this.spawnBurst(this.playerPos.x, 0.25, this.playerPos.z, this.matDust, 8, 3.0);
+    this.spawnSandBurst(this.playerPos.x, this.playerPos.z, 2.2);
   }
 
   // Touch control setters
@@ -1119,6 +1232,10 @@ export class SaharaWarriorEngine {
       this.setWeapon('shotgun');
     } else if (e.code === 'Digit4') {
       this.setWeapon('sniper');
+    } else if (e.code === 'Digit5') {
+      this.setWeapon('pistol');
+    } else if (e.code === 'Digit6') {
+      this.setWeapon('lmg');
     } else if (e.code === 'KeyM') {
       this.toggleMute();
     }
@@ -1312,7 +1429,15 @@ export class SaharaWarriorEngine {
       this.playerAnimTime += rawDt;
       if (this.playerRig) {
         if (this.heroAnim) {
-          this.heroAnim.setLocomotion(this.phase === 'victory' ? 'idle' : 'death', 1.0);
+          const endKey: MixamoAnimKey =
+            this.phase === 'victory'
+              ? (this.heroAnim.has(this.victoryAnimKey) ? this.victoryAnimKey : 'idle')
+              : (this.heroAnim.has(this.defeatAnimKey) ? this.defeatAnimKey : 'death');
+          if (this.phase === 'victory') {
+            this.heroAnim.setLocomotion(endKey, 1.0);
+          } else if (this.playerAnimTime < rawDt * 1.5) {
+            this.heroAnim.playOneShot(endKey, 1.0, 0.12);
+          }
           this.heroAnim.update(rawDt);
           this.updateHeroWeaponGrip();
         } else {
@@ -1468,11 +1593,16 @@ export class SaharaWarriorEngine {
         this.playerYaw = Math.atan2(-(this.vaultEnd.x - this.vaultStart.x), -(this.vaultEnd.z - this.vaultStart.z));
       } else if (this.actionState === 'dodge') {
         this.playerPos.x += this.dodgeDir.x * 7.8 * rawDt;
+        this.playerPos.z += this.dodgeDir.z * 6.2 * rawDt;
+        const zoneNow = this.mission.zones[this.zoneIndex];
         this.playerPos.x = THREE.MathUtils.clamp(
           this.playerPos.x,
           -this.mission.corridorHalfWidth + 1.0,
           this.mission.corridorHalfWidth - 1.0,
         );
+        if (zoneNow) {
+          this.playerPos.z = THREE.MathUtils.clamp(this.playerPos.z, zoneNow.zMaxAdvance, zoneNow.zStart + 2.5);
+        }
       } else if (
         (this.actionState === 'punch' ||
           this.actionState === 'elbow' ||
@@ -1492,27 +1622,39 @@ export class SaharaWarriorEngine {
         this.playerRig.root.rotation.y = this.playerYaw;
         if (this.heroAnim) {
           if (this.actionTimer <= rawDt * 1.5) {
+            const pick = (pool: MixamoAnimKey[], fallback: MixamoAnimKey): MixamoAnimKey => {
+              const avail = pool.filter((k) => this.heroAnim!.has(k));
+              if (avail.length === 0) return fallback;
+              const chosen = avail[this.meleeAnimCursor % avail.length];
+              this.meleeAnimCursor += 1;
+              return chosen;
+            };
             const animKey: MixamoAnimKey =
               this.actionState === 'vault' || this.actionState === 'jump'
                 ? 'jump'
                 : this.actionState === 'dodge'
-                  ? (this.heroAnim.has('esquiva') ? 'esquiva' : 'dodge')
+                  ? this.dodgeIsBack && this.heroAnim.has('dodgeBack')
+                    ? 'dodgeBack'
+                    : this.heroAnim.has('esquiva')
+                      ? 'esquiva'
+                      : 'dodge'
                   : this.actionState === 'punch'
-                    ? (this.heroAnim.has('jabCross') ? 'jabCross' : 'bencao')
+                    ? pick(['jabCross', 'fistFight'], 'bencao')
                     : this.actionState === 'elbow'
-                      ? (this.heroAnim.has('elbowPunch') ? 'elbowPunch' : 'martelo')
+                      ? pick(['elbowPunch', 'illegalElbow'], 'martelo')
                       : this.actionState === 'kick'
-                        ? (this.heroAnim.has('bencao') ? 'bencao' : 'flyingKick')
+                        ? pick(['bencao', 'rifleTurnKick', 'martelo', 'flyingKick'], 'bencao')
                         : this.actionState === 'spinKick'
-                          ? (this.heroAnim.has('chapaGiratoria') ? 'chapaGiratoria' : 'capoeira')
+                          ? pick(['chapaGiratoria', 'chapaGiratoria2', 'armada', 'meiaLua', 'capoeira'], 'capoeira')
                           : this.actionState === 'breakdance'
-                            ? (this.heroAnim.has('breakdance') ? 'breakdance' : 'rasteira')
+                            ? pick(['breakdance', 'breakdanceFreeze', 'rasteira'], 'rasteira')
                             : this.actionState === 'counter'
-                              ? (this.heroAnim.has('macacoSide') ? 'macacoSide' : 'flyingKick')
+                              ? pick(['macacoSide', 'auToRole', 'flyingKick'], 'flyingKick')
                               : 'run';
             this.heroAnim.playOneShot(animKey, 1.25, 0.08);
             if (this.actionState === 'vault' || this.actionState === 'breakdance' || this.actionState === 'spinKick') {
               this.spawnSandBurst(this.playerPos.x, this.playerPos.z, this.actionState === 'breakdance' ? 3.8 : 2.6);
+              this.spawnDustBurst(this.playerPos.x, 0.6, this.playerPos.z, this.actionState === 'breakdance' ? 3.2 : 2.0);
             }
           }
           this.heroAnim.update(rawDt);
@@ -1876,6 +2018,9 @@ export class SaharaWarriorEngine {
     } else if (hitCoverKind) {
       const metal = hitCoverKind === 'vehicle' || hitCoverKind === 'crate';
       this.spawnBurst(endPos.x, endPos.y, endPos.z, metal ? this.matSparkYellow : this.matDust, 5, 3.4);
+      if (!metal) {
+        this.spawnDustBurst(endPos.x, endPos.y, endPos.z, 1.7);
+      }
       this.sound.playImpact(metal ? 'metal' : 'sand');
     }
   }
@@ -1927,6 +2072,8 @@ export class SaharaWarriorEngine {
     this.spawnShockwave(barrel.pos.x, 0.2, barrel.pos.z, 0xff7a29, 6.2);
     this.spawnBurst(barrel.pos.x, 0.9, barrel.pos.z, this.matSparkOrange, 18, 7.5);
     this.spawnBurst(barrel.pos.x, 1.2, barrel.pos.z, this.matSmoke, 12, 4.2);
+    this.spawnDustBurst(barrel.pos.x, 1.4, barrel.pos.z, 6.2);
+    this.spawnSandBurst(barrel.pos.x, barrel.pos.z, 5.2);
 
     const blastRadius = 6.5;
     for (const e of this.enemies) {
@@ -2045,6 +2192,11 @@ export class SaharaWarriorEngine {
             e.state = 'advance';
             e.stateTimer = e.bossPhase === 3 ? 3.2 : 4.2;
           }
+        }
+        if (e.bruteMesh) {
+          const lunge = e.state === 'telegraph' ? 0.16 : 0.04;
+          e.bruteMesh.position.y = Math.abs(Math.sin(e.animTime * (e.state === 'telegraph' ? 9 : 2.6))) * lunge;
+          e.bruteMesh.rotation.z = Math.sin(e.animTime * 2.2) * (e.state === 'reload' ? 0.12 : 0.03);
         }
         continue;
       }
@@ -2227,6 +2379,7 @@ export class SaharaWarriorEngine {
       this.phase = 'defeat';
       this.isFiring = false;
       this.playerAnimTime = 0;
+      this.defeatAnimKey = Math.random() > 0.5 ? 'deathFront' : 'death';
       this.showBanner('Mission Failed', 'Regroup and assault again', 4.0);
       this.pushHud(true);
     }
@@ -2262,6 +2415,7 @@ export class SaharaWarriorEngine {
       // Mission Victory!
       this.phase = 'victory';
       this.isFiring = false;
+      this.victoryAnimKey = Math.random() > 0.45 ? 'taunt' : 'breakdanceFreeze';
       this.sound.playZoneClear();
       this.sound.setMusicDucked(true);
       const stars = this.computeStars();
@@ -2369,7 +2523,15 @@ export class SaharaWarriorEngine {
 
   private spawnShell(origin: THREE.Vector3, color: number, speed: number): void {
     const mat = new THREE.MeshStandardMaterial({ color, metalness: 0.9, roughness: 0.25 });
-    const mesh = new THREE.Mesh(this.geoShell, mat);
+    const geo =
+      this.weaponId === 'sniper'
+        ? this.bulletCasingGeos['50bmg'] ?? this.geoShell
+        : this.weaponId === 'pistol' || this.weaponId === 'smg'
+          ? this.bulletCasingGeos['9mm'] ?? this.geoShell
+          : this.weaponId === 'shotgun'
+            ? this.geoShell
+            : this.bulletCasingGeos['556'] ?? this.geoShell;
+    const mesh = new THREE.Mesh(geo, mat);
     mesh.position.copy(origin);
     this.scene.add(mesh);
     const vel = new THREE.Vector3(speed * (0.65 + Math.random() * 0.45), 2.4 + Math.random() * 1.4, (Math.random() - 0.5) * 1.4);
@@ -2772,8 +2934,9 @@ export class SaharaWarriorEngine {
 
   private spawnSandBurst(x: number, z: number, scale = 2.5): void {
     if (!this.sandFlipbookTex) return;
-    const cols = 4;
-    const rows = 4;
+    // Verified 8x8 flipbook grid in sand_kick_sheet_2048.png (64 frames)
+    const cols = 8;
+    const rows = 8;
     const tex = this.sandFlipbookTex.clone();
     tex.needsUpdate = true;
     tex.repeat.set(1 / cols, 1 / rows);
@@ -2781,13 +2944,52 @@ export class SaharaWarriorEngine {
     const mat = new THREE.MeshBasicMaterial({
       map: tex,
       transparent: true,
-      opacity: 0.9,
+      opacity: 0.92,
       depthWrite: false,
     });
     const mesh = new THREE.Mesh(this.geoSandPlane, mat);
-    mesh.position.set(x, scale * 0.45, z);
-    mesh.scale.setScalar(scale * 0.55);
+    mesh.position.set(x, scale * 0.42, z);
+    mesh.scale.setScalar(scale * 0.58);
     this.scene.add(mesh);
-    this.sandBursts.push({ mesh, life: 0.48, maxLife: 0.48, cols, rows, mat });
+    this.sandBursts.push({ mesh, life: 0.58, maxLife: 0.58, cols, rows, mat });
+  }
+
+  private spawnDustBurst(x: number, y: number, z: number, scale = 2.2): void {
+    if (this.dustBurstTex) {
+      // Verified 4x4 additive dust burst flipbook in dust_burst_flipbook.png (16 frames)
+      const cols = 4;
+      const rows = 4;
+      const tex = this.dustBurstTex.clone();
+      tex.needsUpdate = true;
+      tex.repeat.set(1 / cols, 1 / rows);
+      tex.offset.set(0, (rows - 1) / rows);
+      const mat = new THREE.MeshBasicMaterial({
+        map: tex,
+        color: 0xe6c89c,
+        transparent: true,
+        opacity: 0.85,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const mesh = new THREE.Mesh(this.geoSandPlane, mat);
+      mesh.position.set(x, y, z);
+      mesh.scale.setScalar(scale * 0.52);
+      this.scene.add(mesh);
+      this.sandBursts.push({ mesh, life: 0.44, maxLife: 0.44, cols, rows, mat, additive: true });
+    } else if (this.dustCloudTex) {
+      const mat = new THREE.MeshBasicMaterial({
+        map: this.dustCloudTex,
+        color: 0xdcc098,
+        transparent: true,
+        opacity: 0.72,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const mesh = new THREE.Mesh(this.geoSandPlane, mat);
+      mesh.position.set(x, y, z);
+      mesh.scale.setScalar(scale * 0.45);
+      this.scene.add(mesh);
+      this.sandBursts.push({ mesh, life: 0.4, maxLife: 0.4, cols: 1, rows: 1, mat, additive: true });
+    }
   }
 }

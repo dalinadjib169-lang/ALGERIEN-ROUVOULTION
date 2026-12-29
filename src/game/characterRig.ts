@@ -66,6 +66,26 @@ function buildWeaponMesh(id: WeaponId, matGun: THREE.MeshStandardMaterial, matAc
     const stock = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.12, 0.3), matGun);
     stock.position.set(0, -0.03, 0.38);
     g.add(body, barrel, pump, stock);
+  } else if (id === 'pistol') {
+    const slide = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.065, 0.22), matGun);
+    slide.position.set(0, 0.02, -0.06);
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.14, 8), matAccent);
+    barrel.rotation.x = Math.PI / 2;
+    barrel.position.set(0, 0.02, -0.18);
+    const grip = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.12, 0.06), matAccent);
+    grip.position.set(0, -0.06, 0.01);
+    grip.rotation.x = 0.22;
+    g.add(slide, barrel, grip);
+  } else if (id === 'lmg') {
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.16, 0.64), matGun);
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.028, 0.56, 8), matAccent);
+    barrel.rotation.x = Math.PI / 2;
+    barrel.position.set(0, 0.03, -0.52);
+    const ammoBox = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 0.16), matAccent);
+    ammoBox.position.set(0.02, -0.12, -0.14);
+    const stock = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.13, 0.28), matGun);
+    stock.position.set(0, -0.01, 0.4);
+    g.add(body, barrel, ammoBox, stock);
   } else {
     // Sniper
     const body = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.13, 0.68), matGun);
@@ -318,6 +338,8 @@ export function createCharacterRig(
     smg: buildWeaponMesh('smg', matGear, matAccent),
     shotgun: buildWeaponMesh('shotgun', matGear, matAccent),
     sniper: buildWeaponMesh('sniper', matGear, matAccent),
+    pistol: buildWeaponMesh('pistol', matGear, matAccent),
+    lmg: buildWeaponMesh('lmg', matGear, matAccent),
   };
 
   // Boss twin heavy minigun overlay on carbine
@@ -409,7 +431,18 @@ export function createCharacterRig(
       (Object.keys(weapons) as WeaponId[]).forEach((k) => {
         weapons[k].visible = k === id;
       });
-      const zOff = id === 'sniper' ? -0.96 : id === 'shotgun' ? -0.74 : id === 'smg' ? -0.44 : -0.68;
+      const zOff =
+        id === 'sniper'
+          ? -0.96
+          : id === 'lmg'
+            ? -0.84
+            : id === 'shotgun'
+              ? -0.74
+              : id === 'pistol'
+                ? -0.28
+                : id === 'smg'
+                  ? -0.44
+                  : -0.68;
       muzzlePoint.position.set(0, 0.03, zOff);
     },
     setHitFlash: (amount: number) => {

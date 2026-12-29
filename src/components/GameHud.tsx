@@ -247,7 +247,7 @@ export const GameHud: React.FC<GameHudProps> = ({
           </span>
         </div>
 
-        <div className="flex items-center gap-1">
+        <div className="flex max-w-[92vw] items-center gap-1 overflow-x-auto">
           {WEAPON_LIST.map((w, idx) => {
             const active = hud.weaponId === w.id;
             return (
@@ -255,13 +255,13 @@ export const GameHud: React.FC<GameHudProps> = ({
                 key={w.id}
                 type="button"
                 onClick={() => onSelectWeapon(w.id)}
-                className={`flex items-center gap-1.5 border px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
+                className={`flex shrink-0 items-center gap-1 border px-2 py-1.5 text-[11px] font-medium whitespace-nowrap transition-colors sm:px-2.5 sm:text-xs ${
                   active
                     ? 'border-[#e59a32] bg-[#e59a32] text-[#0f1115]'
                     : 'border-[#ece6d8]/20 bg-[#0f1115]/82 text-[#ece6d8]/85 hover:border-[#e59a32]/70'
                 }`}
               >
-                <span className={`font-display text-[11px] ${active ? 'text-[#0f1115]/80' : 'text-[#e59a32]'}`}>
+                <span className={`font-display text-[10px] sm:text-[11px] ${active ? 'text-[#0f1115]/80' : 'text-[#e59a32]'}`}>
                   {idx + 1}
                 </span>
                 <span>{w.shortName}</span>

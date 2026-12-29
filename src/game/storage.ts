@@ -6,7 +6,7 @@ const LEGACY_STORAGE_KEY = 'sahara_warrior_save_v1';
 const DEFAULT_SAVE: SaveData = {
   version: 2,
   unlockedMissionIndex: 4, // All missions selectable immediately
-  unlockedWeapons: ['carbine', 'smg', 'shotgun', 'sniper'],
+  unlockedWeapons: ['carbine', 'smg', 'shotgun', 'sniper', 'pistol', 'lmg'],
   missionRecords: {},
   totalKills: 0,
   totalMeleeKills: 0,

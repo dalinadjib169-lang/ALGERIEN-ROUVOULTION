@@ -7,18 +7,30 @@ const ONE_SHOT_KEYS = new Set<MixamoAnimKey>([
   'hit',
   'grenade',
   'holster',
+  'grabRifleSide',
   'dodge',
+  'dodgeBack',
   'death',
+  'deathFront',
+  'taunt',
   'jabCross',
+  'fistFight',
   'elbowPunch',
+  'illegalElbow',
   'flyingKick',
+  'rifleTurnKick',
   'bencao',
   'martelo',
   'chapaGiratoria',
+  'chapaGiratoria2',
+  'armada',
+  'meiaLua',
+  'auToRole',
   'rasteira',
   'macacoSide',
   'esquiva',
   'breakdance',
+  'breakdanceFreeze',
 ]);
 
 /**
@@ -43,7 +55,7 @@ export class HeroAnimationController {
       const action = this.mixer.clipAction(clip);
       if (ONE_SHOT_KEYS.has(key)) {
         action.setLoop(THREE.LoopOnce, 1);
-        action.clampWhenFinished = key === 'death';
+        action.clampWhenFinished = key === 'death' || key === 'deathFront';
       } else {
         action.setLoop(THREE.LoopRepeat, Infinity);
       }
@@ -84,10 +96,11 @@ export class HeroAnimationController {
     }
 
     this.currentKey = key;
-    if (isOneShot && key !== 'death') {
+    const isDeath = key === 'death' || key === 'deathFront';
+    if (isOneShot && !isDeath) {
       const dur = next.getClip().duration / Math.max(0.25, speed);
       this.oneShotLockTimer = Math.max(0.18, dur - 0.12);
-    } else if (key === 'death') {
+    } else if (isDeath) {
       this.oneShotLockTimer = 99;
     }
     return true;
@@ -114,7 +127,8 @@ export class HeroAnimationController {
   }
 
   public update(dt: number): void {
-    if (this.oneShotLockTimer > 0 && this.currentKey !== 'death') {
+    const isDeath = this.currentKey === 'death' || this.currentKey === 'deathFront';
+    if (this.oneShotLockTimer > 0 && !isDeath) {
       this.oneShotLockTimer = Math.max(0, this.oneShotLockTimer - dt);
     }
     this.mixer.update(Math.min(dt, 0.05));

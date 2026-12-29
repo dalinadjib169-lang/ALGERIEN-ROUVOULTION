@@ -52,19 +52,32 @@ export type MixamoAnimKey =
   | 'grenade'
   | 'crouchCover'
   | 'holster'
+  | 'grabRifleSide'
   | 'dodge'
+  | 'dodgeBack'
   | 'death'
+  | 'deathFront'
+  | 'taunt'
   | 'jabCross'
+  | 'fistFight'
   | 'elbowPunch'
+  | 'illegalElbow'
   | 'flyingKick'
+  | 'rifleTurnKick'
   | 'bencao'
   | 'martelo'
   | 'chapaGiratoria'
+  | 'chapaGiratoria2'
+  | 'armada'
+  | 'meiaLua'
+  | 'auToRole'
+  | 'gingaForward'
   | 'rasteira'
   | 'macacoSide'
   | 'capoeira'
   | 'esquiva'
-  | 'breakdance';
+  | 'breakdance'
+  | 'breakdanceFreeze';
 
 export const MIXAMO_ANIM_URLS: Record<MixamoAnimKey, string> = {
   idle: '/assets/anims/standing_idle.fbx',
@@ -83,18 +96,31 @@ export const MIXAMO_ANIM_URLS: Record<MixamoAnimKey, string> = {
   bencao: '/assets/anims/bencao.fbx',
   martelo: '/assets/anims/martelo_2.fbx',
   chapaGiratoria: '/assets/anims/chapa_giratoria.fbx',
+  chapaGiratoria2: '/assets/anims/chapa_giratoria_2.fbx',
+  armada: '/assets/anims/armada.fbx',
+  meiaLua: '/assets/anims/meia_lua.fbx',
+  auToRole: '/assets/anims/au_to_role.fbx',
+  gingaForward: '/assets/anims/ginga_forward.fbx',
   rasteira: '/assets/anims/rasteira_1.fbx',
   macacoSide: '/assets/anims/macaco_side.fbx',
   capoeira: '/assets/anims/capoeira.fbx',
   esquiva: '/assets/anims/esquiva_3.fbx',
   crouchCover: '/assets/anims/crouch_idle_cover.fbx',
   holster: '/assets/anims/grab_put_back_rifle.fbx',
+  grabRifleSide: '/assets/anims/grab_rifle_side.fbx',
   dodge: '/assets/anims/dodging.fbx',
+  dodgeBack: '/assets/anims/dodge_backward.fbx',
   death: '/assets/anims/dying.fbx',
+  deathFront: '/assets/anims/death_front.fbx',
+  taunt: '/assets/anims/taunt.fbx',
   jabCross: '/assets/anims/jab_cross.fbx',
+  fistFight: '/assets/anims/fist_fight.fbx',
   elbowPunch: '/assets/anims/elbow_punch.fbx',
+  illegalElbow: '/assets/anims/illegal_elbow.fbx',
   flyingKick: '/assets/anims/flying_kick.fbx',
+  rifleTurnKick: '/assets/anims/rifle_turn_kick.fbx',
   breakdance: '/assets/anims/breakdance_ending.fbx',
+  breakdanceFreeze: '/assets/anims/breakdance_freeze.fbx',
 };
 
 const CORE_ANIM_KEYS: MixamoAnimKey[] = [
@@ -116,18 +142,32 @@ const COMBAT_ANIM_KEYS: MixamoAnimKey[] = [
   'bencao',
   'martelo',
   'chapaGiratoria',
+  'chapaGiratoria2',
+  'armada',
+  'meiaLua',
+  'auToRole',
+  'gingaForward',
   'rasteira',
   'macacoSide',
   'esquiva',
   'capoeira',
   'crouchCover',
   'holster',
+  'grabRifleSide',
   'dodge',
+  'dodgeBack',
   'death',
+  'deathFront',
+  'taunt',
   'jabCross',
+  'fistFight',
   'elbowPunch',
+  'illegalElbow',
   'flyingKick',
+  'rifleTurnKick',
+  'grenade',
   'breakdance',
+  'breakdanceFreeze',
 ];
 
 const WEAPON_URLS: Record<WeaponId | 'pistol' | 'lmg' | 'silencer' | 'scope', string> = {
@@ -228,6 +268,12 @@ export class GameAssetLoader {
   private clipCache = new Map<MixamoAnimKey, THREE.AnimationClip>();
   private clipPromises = new Map<MixamoAnimKey, Promise<THREE.AnimationClip | null>>();
   private sandFlipbook: THREE.Texture | null = null;
+  private dustCloudTex: THREE.Texture | null = null;
+  private dustBurstTex: THREE.Texture | null = null;
+  private bruteBossTemplate: THREE.Group | null = null;
+  private staticSoldierTemplate: THREE.Group | null = null;
+  private fortifiedOutpostTemplate: THREE.Group | null = null;
+  private bulletCasings: Partial<Record<'556' | '9mm' | '50bmg', THREE.BufferGeometry>> | null = null;
 
   constructor() {
     THREE.Cache.enabled = true;
@@ -297,6 +343,27 @@ export class GameAssetLoader {
     }
   }
 
+  public async loadDustVfx(): Promise<{ cloud: THREE.Texture | null; burst: THREE.Texture | null }> {
+    if (this.dustCloudTex || this.dustBurstTex) {
+      return { cloud: this.dustCloudTex, burst: this.dustBurstTex };
+    }
+    const [cloud, burst] = await Promise.all([
+      this.loadTex('/assets/vfx/dust_cloud.png', true).catch(() => null),
+      this.loadTex('/assets/vfx/dust_burst_flipbook.png', true).catch(() => null),
+    ]);
+    if (cloud) {
+      cloud.wrapS = THREE.ClampToEdgeWrapping;
+      cloud.wrapT = THREE.ClampToEdgeWrapping;
+      this.dustCloudTex = cloud;
+    }
+    if (burst) {
+      burst.wrapS = THREE.ClampToEdgeWrapping;
+      burst.wrapT = THREE.ClampToEdgeWrapping;
+      this.dustBurstTex = burst;
+    }
+    return { cloud, burst };
+  }
+
   /**
    * Loads the REAL colored hero character (`Meshy_AI_Black_Sentinel`) with:
    * - Exact 1:1 verified UV buffer (`black_sentinel_uv.bin`, 293,616 verts, 0.000m error)
@@ -348,14 +415,14 @@ export class GameAssetLoader {
       }
 
       const heroMat = new THREE.MeshStandardMaterial({
-        color: usedColoredTextures ? 0xffffff : 0x2f3439,
+        color: usedColoredTextures ? 0xffffff : 0x3b4148,
         map: usedColoredTextures ? baseColor ?? undefined : undefined,
         normalMap: usedColoredTextures ? normalMap ?? undefined : undefined,
         roughnessMap: usedColoredTextures ? roughnessMap ?? undefined : undefined,
         metalnessMap: usedColoredTextures ? metallicMap ?? undefined : undefined,
-        roughness: roughnessMap && usedColoredTextures ? 0.95 : 0.62,
-        metalness: metallicMap && usedColoredTextures ? 0.85 : 0.25,
-        envMapIntensity: 1.05,
+        roughness: roughnessMap && usedColoredTextures ? 0.78 : 0.62,
+        metalness: metallicMap && usedColoredTextures ? 0.55 : 0.25,
+        envMapIntensity: 1.55,
         normalScale: new THREE.Vector2(0.85, 0.85),
       });
 
@@ -553,11 +620,58 @@ export class GameAssetLoader {
         try {
           const scopeGltf = await this.loadGLTF(WEAPON_URLS.scope);
           const scope = scopeGltf.scene;
-          scope.scale.setScalar(0.32);
+          const sBox = new THREE.Box3().setFromObject(scope);
+          const sLen = Math.max(sBox.getSize(new THREE.Vector3()).length(), 0.01);
+          scope.scale.setScalar(0.32 / sLen);
           scope.position.set(0, alignedSize.y * scale * 0.42, -targetLen * 0.05);
           wrapper.add(scope);
         } catch {
           // Optional scope skipped
+        }
+      } else if (withAttachments && id === 'carbine') {
+        const railMat = new THREE.MeshStandardMaterial({ color: 0x26292e, metalness: 0.78, roughness: 0.36 });
+        const [rail, fg] = await Promise.all([
+          this.loadAccessoryOBJ('rail_a'),
+          this.loadAccessoryOBJ('foregrip_a'),
+        ]);
+        if (rail) {
+          const rb = new THREE.Box3().setFromObject(rail);
+          const rMax = Math.max(...rb.getSize(new THREE.Vector3()).toArray(), 0.01);
+          rail.scale.setScalar(0.16 / rMax);
+          rail.traverse((o) => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).material = railMat; });
+          rail.position.set(0, -alignedSize.y * scale * 0.06, -targetLen * 0.24);
+          wrapper.add(rail);
+        }
+        if (fg) {
+          const fb = new THREE.Box3().setFromObject(fg);
+          const fMax = Math.max(...fb.getSize(new THREE.Vector3()).toArray(), 0.01);
+          fg.scale.setScalar(0.11 / fMax);
+          fg.traverse((o) => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).material = railMat; });
+          fg.position.set(0, -alignedSize.y * scale * 0.16, -targetLen * 0.26);
+          wrapper.add(fg);
+        }
+      } else if (withAttachments && id === 'smg') {
+        try {
+          const shortRail = await this.loadFBX('/assets/weapons/rail_b_short.fbx');
+          const rb = new THREE.Box3().setFromObject(shortRail);
+          const rMax = Math.max(...rb.getSize(new THREE.Vector3()).toArray(), 0.01);
+          shortRail.scale.setScalar(0.12 / rMax);
+          shortRail.position.set(0, alignedSize.y * scale * 0.2, -targetLen * 0.14);
+          wrapper.add(shortRail);
+        } catch {
+          // Optional rail skipped
+        }
+      } else if (withAttachments && id === 'pistol') {
+        try {
+          const silGltf = await this.loadGLTF(WEAPON_URLS.silencer);
+          const sil = silGltf.scene;
+          const sb = new THREE.Box3().setFromObject(sil);
+          const sMax = Math.max(...sb.getSize(new THREE.Vector3()).toArray(), 0.01);
+          sil.scale.setScalar(0.13 / sMax);
+          sil.position.set(0, alignedSize.y * scale * 0.14, -targetLen * 0.62);
+          wrapper.add(sil);
+        } catch {
+          // Optional silencer skipped
         }
       }
 
@@ -691,6 +805,170 @@ export class GameAssetLoader {
     }
   }
 
+  /**
+   * Loads the real `Bullets_Pack_1.obj` and extracts normalized individual caliber
+   * brass casing BufferGeometries (`556`, `9mm`, `50bmg`).
+   */
+  public async loadBulletCasingGeometries(): Promise<Partial<Record<'556' | '9mm' | '50bmg', THREE.BufferGeometry>>> {
+    if (this.bulletCasings) return this.bulletCasings;
+    const out: Partial<Record<'556' | '9mm' | '50bmg', THREE.BufferGeometry>> = {};
+    try {
+      const obj = await this.loadOBJ('/assets/weapons/bullets_pack.obj');
+      const normalize = (src: THREE.BufferGeometry, targetLen: number): THREE.BufferGeometry => {
+        const g = src.clone();
+        g.computeBoundingBox();
+        const bb = g.boundingBox;
+        if (bb) {
+          const size = bb.getSize(new THREE.Vector3());
+          const center = bb.getCenter(new THREE.Vector3());
+          const maxDim = Math.max(size.x, size.y, size.z, 0.001);
+          const s = targetLen / maxDim;
+          g.translate(-center.x, -center.y, -center.z);
+          g.scale(s, s, s);
+        }
+        g.computeVertexNormals();
+        return g;
+      };
+      obj.traverse((child) => {
+        if (!(child as THREE.Mesh).isMesh) return;
+        const m = child as THREE.Mesh;
+        const n = m.name.toLowerCase();
+        if (!out['556'] && n.includes('556')) out['556'] = normalize(m.geometry, 0.085);
+        else if (!out['9mm'] && n.includes('9mm')) out['9mm'] = normalize(m.geometry, 0.065);
+        else if (!out['50bmg'] && n.includes('50bmg')) out['50bmg'] = normalize(m.geometry, 0.14);
+      });
+      disposeObjectTree(obj);
+    } catch {
+      // Fallback to primitive cylinder if OBJ fails
+    }
+    this.bulletCasings = out;
+    return out;
+  }
+
+  /**
+   * Loads the real `brute_boss.glb` (`model.glb`) for the Iron Dune Juggernaut boss.
+   */
+  public async loadBruteBoss(targetHeight = 2.65): Promise<THREE.Group | null> {
+    try {
+      if (!this.bruteBossTemplate) {
+        const gltf = await this.loadGLTF('/assets/hero/brute_boss.glb');
+        const root = gltf.scene;
+        root.traverse((o) => {
+          if ((o as THREE.Mesh).isMesh) {
+            const m = o as THREE.Mesh;
+            m.castShadow = true;
+            m.receiveShadow = true;
+            const mat = (m.material as THREE.MeshStandardMaterial)?.clone();
+            if (mat) {
+              mat.metalness = Math.max(mat.metalness ?? 0.3, 0.45);
+              mat.roughness = Math.min(mat.roughness ?? 0.65, 0.58);
+              mat.emissive = new THREE.Color(0x4a1408);
+              mat.emissiveIntensity = 0.4;
+              m.material = mat;
+            }
+          }
+        });
+        root.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(root);
+        const size = box.getSize(new THREE.Vector3());
+        const center = box.getCenter(new THREE.Vector3());
+        const s = size.y > 0.01 ? targetHeight / size.y : 1;
+        root.scale.setScalar(s);
+        root.position.set(-center.x * s, -box.min.y * s, -center.z * s);
+        const wrap = new THREE.Group();
+        wrap.name = 'brute_boss_model';
+        wrap.add(root);
+        this.bruteBossTemplate = wrap;
+      }
+      return this.bruteBossTemplate.clone(true);
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Loads the real PBR `soldier_static` armored sentry FBX (`soldier character 3d model.zip`).
+   */
+  public async loadStaticSoldierSentry(targetHeight = 1.84): Promise<THREE.Group | null> {
+    try {
+      if (!this.staticSoldierTemplate) {
+        const base = '/assets/hero/soldier_static';
+        const [fbx, baseColor, normalMap, roughnessMap, metallicMap] = await Promise.all([
+          this.loadFBX(`${base}/tripo_convert_0c2c9b02-9af9-4b23-9ccb-465aa375bbb5.fbx`),
+          this.loadTex(`${base}/soldier_character_3d_model_basecolor.jpg`, true).catch(() => null),
+          this.loadTex(`${base}/soldier_character_3d_model_normal.jpg`, false).catch(() => null),
+          this.loadTex(`${base}/soldier_character_3d_model_roughness.jpg`, false).catch(() => null),
+          this.loadTex(`${base}/soldier_character_3d_model_metallic.jpg`, false).catch(() => null),
+        ]);
+        const mat = new THREE.MeshStandardMaterial({
+          color: baseColor ? 0xffffff : 0x565a52,
+          map: baseColor ?? undefined,
+          normalMap: normalMap ?? undefined,
+          roughnessMap: roughnessMap ?? undefined,
+          metalnessMap: metallicMap ?? undefined,
+          roughness: roughnessMap ? 0.85 : 0.72,
+          metalness: metallicMap ? 0.45 : 0.25,
+          envMapIntensity: 1.25,
+        });
+        fbx.traverse((o) => {
+          if ((o as THREE.Mesh).isMesh) {
+            const m = o as THREE.Mesh;
+            m.material = mat;
+            m.castShadow = true;
+            m.receiveShadow = true;
+          }
+        });
+        fbx.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(fbx);
+        const size = box.getSize(new THREE.Vector3());
+        const center = box.getCenter(new THREE.Vector3());
+        const s = size.y > 0.01 ? targetHeight / size.y : 1;
+        fbx.scale.setScalar(s);
+        fbx.position.set(-center.x * s, -box.min.y * s, -center.z * s);
+        const wrap = new THREE.Group();
+        wrap.name = 'static_soldier_sentry';
+        wrap.add(fbx);
+        this.staticSoldierTemplate = wrap;
+      }
+      return this.staticSoldierTemplate.clone(true);
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Loads the real `fortified_outpost.glb` backdrop compound for Mission 1 & Mission 5.
+   */
+  public async loadFortifiedOutpost(targetMaxDim = 26): Promise<THREE.Group | null> {
+    try {
+      if (!this.fortifiedOutpostTemplate) {
+        const gltf = await this.loadGLTF('/assets/props/fortified_outpost.glb');
+        const root = gltf.scene;
+        root.traverse((o) => {
+          if ((o as THREE.Mesh).isMesh) {
+            const m = o as THREE.Mesh;
+            m.receiveShadow = true;
+          }
+        });
+        root.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(root);
+        const size = box.getSize(new THREE.Vector3());
+        const center = box.getCenter(new THREE.Vector3());
+        const maxDim = Math.max(size.x, size.y, size.z, 0.01);
+        const s = targetMaxDim / maxDim;
+        root.scale.setScalar(s);
+        root.position.set(-center.x * s, -box.min.y * s, -center.z * s);
+        const wrap = new THREE.Group();
+        wrap.name = 'fortified_outpost_backdrop';
+        wrap.add(root);
+        this.fortifiedOutpostTemplate = wrap;
+      }
+      return this.fortifiedOutpostTemplate.clone(true);
+    } catch {
+      return null;
+    }
+  }
+
   public dispose(): void {
     this.weaponTemplates.forEach((w) => disposeObjectTree(w.group));
     this.weaponTemplates.clear();
@@ -700,8 +978,28 @@ export class GameAssetLoader {
       disposeObjectTree(this.enemyTemplate.scene);
       this.enemyTemplate = null;
     }
+    if (this.bruteBossTemplate) {
+      disposeObjectTree(this.bruteBossTemplate);
+      this.bruteBossTemplate = null;
+    }
+    if (this.staticSoldierTemplate) {
+      disposeObjectTree(this.staticSoldierTemplate);
+      this.staticSoldierTemplate = null;
+    }
+    if (this.fortifiedOutpostTemplate) {
+      disposeObjectTree(this.fortifiedOutpostTemplate);
+      this.fortifiedOutpostTemplate = null;
+    }
+    if (this.bulletCasings) {
+      Object.values(this.bulletCasings).forEach((g) => g?.dispose());
+      this.bulletCasings = null;
+    }
     this.sandFlipbook?.dispose();
     this.sandFlipbook = null;
+    this.dustCloudTex?.dispose();
+    this.dustCloudTex = null;
+    this.dustBurstTex?.dispose();
+    this.dustBurstTex = null;
     this.clipCache.clear();
   }
 }
