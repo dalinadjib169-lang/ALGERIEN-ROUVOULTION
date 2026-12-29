@@ -1,0 +1,6 @@
+{
+  "name": "Thawra Algeria – ثورة الجزائر",
+  "description": "A cinematic third-person military action shooter set across Algeria, featuring tactical cover combat, vaulting, Mixamo martial arts and Capoeira combos, real weapon models, synchronized audio, and campaign missions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
