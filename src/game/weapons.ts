@@ -3,8 +3,8 @@ import { WeaponDef, WeaponId } from './types';
 export const WEAPON_LIST: WeaponDef[] = [
   {
     id: 'carbine',
-    name: 'M4-S Carbine',
-    shortName: 'M4-S',
+    name: 'HK416 Rifle',
+    shortName: 'HK416',
     role: 'Tactical Rifle',
     damage: 24,
     headshotMult: 2.1,

@@ -255,6 +255,8 @@ export interface HudSnapshot {
   unlockedWeapons: WeaponId[];
   bestScoreForMission: number;
   starsEarned: number;
+  heroReady?: boolean;
+  loadingLabel?: string;
 }
 
 export interface MissionRecord {

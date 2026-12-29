@@ -109,6 +109,11 @@ export default function App() {
                 {touchMode ? 'Touch Controls On' : 'Touch Controls Off'}
               </button>
             </div>
+            {hud && !hud.heroReady && hud.loadingLabel && (
+              <div className="text-xs font-medium tracking-wide text-[#e59a32]/90">
+                {hud.loadingLabel}
+              </div>
+            )}
           </div>
 
           {/* Bottom Mission Selector Strip */}

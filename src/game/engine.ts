@@ -134,10 +134,13 @@ export class SaharaWarriorEngine {
   private heroLoaded: LoadedHero | null = null;
   private heroAnim: HeroAnimationController | null = null;
   private heroMuzzlePoint: THREE.Object3D | null = null;
+  private heroEjectionPoint: THREE.Object3D | null = null;
   private heroHandWeapons = new Map<WeaponId, LoadedWeapon>();
   private heroBackWeapons = new Map<WeaponId, LoadedWeapon>();
   private secondaryWeaponId: WeaponId = 'shotgun';
   private heroLoadStarted = false;
+  private heroReady = false;
+  private loadingLabel = 'Loading Black Sentinel & HK416...';
   private sandFlipbookTex: THREE.Texture | null = null;
   private sandBursts: SandBurstFX[] = [];
   private realPropsGroup = new THREE.Group();
@@ -346,34 +349,26 @@ export class SaharaWarriorEngine {
     this.pushHud(true);
     this.loop(this.lastTime);
 
-    // Stream real imported 3D hero, Mixamo animations, weapons, props & VFX asynchronously
-    // so Frame 1 renders instantly with zero black screen.
-    if (!this.isSoftwareGl) {
-      void this.initImportedAssets();
-    } else {
-      // On software WebGL still load lightweight VFX texture & GLB weapons/enemies
-      void this.initImportedAssetsLite();
-    }
-  }
-
-  private async initImportedAssetsLite(): Promise<void> {
-    this.sandFlipbookTex = await this.assets.loadSandKickFlipbook();
+    // ALWAYS stream the real imported Black Sentinel hero, real HK416 rifle,
+    // Mixamo animations, animated enemy soldiers, props & flipbook VFX.
+    void this.initImportedAssets();
   }
 
   private async initImportedAssets(): Promise<void> {
     if (this.heroLoadStarted || this.disposed) return;
     this.heroLoadStarted = true;
+    this.loadingLabel = 'Loading Black Sentinel Hero...';
+    this.pushHud(true);
 
-    // 1. Load flipbook VFX + real hero + core Mixamo clips + real weapons in parallel
-    const [sandTex, hero, coreClips, carbine, smg, shotgun, sniper, pistol] = await Promise.all([
-      this.assets.loadSandKickFlipbook(),
-      this.assets.loadHeroCharacter(1.84),
-      this.assets.loadCoreMixamoClips(),
+    // 1. Load hero + HK416 + core aim/idle clips FIRST so the real hero appears immediately!
+    const [hero, aimIdleClip, idleClip, carbine] = await Promise.all([
+      this.assets.loadHeroCharacter((lbl) => {
+        this.loadingLabel = lbl;
+        this.pushHud(true);
+      }),
+      this.assets.loadMixamoClip('aimIdle'),
+      this.assets.loadMixamoClip('idle'),
       this.assets.loadWeaponModel('carbine', true),
-      this.assets.loadWeaponModel('smg', false),
-      this.assets.loadWeaponModel('shotgun', false),
-      this.assets.loadWeaponModel('sniper', true),
-      this.assets.loadWeaponModel('pistol', false),
     ]);
 
     if (this.disposed) {
@@ -381,10 +376,48 @@ export class SaharaWarriorEngine {
       return;
     }
 
+    if (carbine) {
+      this.heroHandWeapons.set('carbine', carbine);
+      this.heroBackWeapons.set('carbine', {
+        group: carbine.group.clone(true),
+        muzzleLocalPos: carbine.muzzleLocalPos.clone(),
+        ejectionLocalPos: carbine.ejectionLocalPos.clone(),
+        length: carbine.length,
+        sourceFile: carbine.sourceFile,
+      });
+    }
+
+    if (hero) {
+      this.heroLoaded = hero;
+      this.heroAnim = new HeroAnimationController(hero.mixerRoot);
+      const initialClips: Partial<Record<MixamoAnimKey, THREE.AnimationClip>> = {};
+      if (aimIdleClip) initialClips.aimIdle = aimIdleClip;
+      if (idleClip) initialClips.idle = idleClip;
+      this.heroAnim.addClips(initialClips);
+      this.attachHeroToPlayerRig();
+      this.heroReady = true;
+      this.loadingLabel = '';
+      this.pushHud(true);
+    } else if (this.playerRig) {
+      this.playerRig.bodyPivot.visible = true;
+      this.loadingLabel = 'Hero FBX unavailable — using fallback rig';
+      this.pushHud(true);
+    }
+
+    // 2. Stream remaining real weapons, core locomotion/fire/reload clips & flipbook VFX in parallel
+    const [sandTex, coreClips, smg, shotgun, sniper, pistol] = await Promise.all([
+      this.assets.loadSandKickFlipbook(),
+      this.assets.loadCoreMixamoClips(),
+      this.assets.loadWeaponModel('smg', false),
+      this.assets.loadWeaponModel('shotgun', false),
+      this.assets.loadWeaponModel('sniper', true),
+      this.assets.loadWeaponModel('pistol', false),
+    ]);
+
+    if (this.disposed) return;
     if (sandTex) this.sandFlipbookTex = sandTex;
 
     const weapEntries: [WeaponId, LoadedWeapon | null][] = [
-      ['carbine', carbine],
       ['smg', smg],
       ['shotgun', shotgun],
       ['sniper', sniper],
@@ -395,85 +428,136 @@ export class SaharaWarriorEngine {
         this.heroBackWeapons.set(id, {
           group: w.group.clone(true),
           muzzleLocalPos: w.muzzleLocalPos.clone(),
+          ejectionLocalPos: w.ejectionLocalPos.clone(),
           length: w.length,
+          sourceFile: w.sourceFile,
         });
       }
     }
-    // Keep pistol available for future sidearm/holster expansion
     void pistol;
 
-    if (hero) {
-      this.heroLoaded = hero;
-      this.heroAnim = new HeroAnimationController(hero.mixerRoot);
+    if (this.heroAnim) {
       this.heroAnim.addClips(coreClips);
-      this.attachHeroToPlayerRig();
-
-      // Stream martial arts / Capoeira / breakdance / cover / death / holster clips seamlessly
-      void this.assets.loadCombatMixamoClips().then((combatClips) => {
-        if (!this.disposed && this.heroAnim) {
-          this.heroAnim.addClips(combatClips);
-        }
-      });
     }
+    this.syncHeroWeapons();
 
-    // Upgrade currently spawned enemies & props with real GLBs
+    // 3. Stream martial arts / Capoeira / breakdance / cover / death / holster clips
+    void this.assets.loadCombatMixamoClips().then((combatClips) => {
+      if (!this.disposed && this.heroAnim) {
+        this.heroAnim.addClips(combatClips);
+      }
+    });
+
+    // 4. Upgrade enemies & environment props with real GLBs
     this.upgradeEnemiesWithRealModels();
     void this.decorateEnvironmentWithRealProps();
   }
 
   private attachHeroToPlayerRig(): void {
     if (!this.playerRig || !this.heroLoaded) return;
-    // Hide procedural body meshes while keeping playerRig.root, contactShadow, muzzleFlash & flashLight
+    // Completely hide the procedural low-poly hero meshes
     this.playerRig.bodyPivot.visible = false;
     this.playerRig.root.add(this.heroLoaded.root);
     this.heroLoaded.root.rotation.y = Math.PI; // Mixamo forward (+Z) -> game forward (-Z)
-
     this.syncHeroWeapons();
   }
 
   private syncHeroWeapons(): void {
     if (!this.heroLoaded) return;
-    const handBone = this.heroLoaded.rightHandBone;
     const backBone = this.heroLoaded.backMountBone;
 
-    // Clear previous mounted weapons
     this.heroHandWeapons.forEach((w) => w.group.parent?.remove(w.group));
     this.heroBackWeapons.forEach((w) => w.group.parent?.remove(w.group));
 
-    // Attach active equipped weapon to exact Mixamo RightHand bone
     const active = this.heroHandWeapons.get(this.weaponId);
-    if (active && handBone) {
-      // Scale inversely to compensate for Mixamo FBX bone local scale (cm -> m = 0.01)
-      const boneWorldScale = new THREE.Vector3();
-      handBone.getWorldScale(boneWorldScale);
-      const inv = boneWorldScale.x > 0.0001 ? 1 / boneWorldScale.x : 1;
-      active.group.scale.setScalar(inv);
-      active.group.position.set(0.02 * inv, 0.08 * inv, 0.03 * inv);
-      active.group.rotation.set(-Math.PI * 0.45, 0, -Math.PI * 0.06);
-      handBone.add(active.group);
+    if (active) {
+      // Mounted to scene root; exact two-handed world transform solved every frame in updateHeroWeaponGrip()
+      active.group.scale.setScalar(1);
+      this.scene.add(active.group);
 
-      if (!this.heroMuzzlePoint) {
-        this.heroMuzzlePoint = new THREE.Object3D();
-      }
+      if (!this.heroMuzzlePoint) this.heroMuzzlePoint = new THREE.Object3D();
       this.heroMuzzlePoint.position.copy(active.muzzleLocalPos);
       active.group.add(this.heroMuzzlePoint);
+
+      if (!this.heroEjectionPoint) this.heroEjectionPoint = new THREE.Object3D();
+      this.heroEjectionPoint.position.copy(active.ejectionLocalPos);
+      active.group.add(this.heroEjectionPoint);
     }
 
-    // Attach secondary stored weapon diagonally on the hero's back spine bone!
+    // Secondary weapon slung diagonally across the hero's back (Spine2 bone)
     const secondary = this.heroBackWeapons.get(this.secondaryWeaponId);
     if (secondary && backBone && this.secondaryWeaponId !== this.weaponId) {
       const bScale = new THREE.Vector3();
       backBone.getWorldScale(bScale);
       const inv = bScale.x > 0.0001 ? 1 / bScale.x : 1;
-      secondary.group.scale.setScalar(inv * 0.92);
-      secondary.group.position.set(0.06 * inv, 0.08 * inv, -0.18 * inv);
+      secondary.group.scale.setScalar(inv * 0.9);
+      secondary.group.position.set(0.05 * inv, 0.06 * inv, -0.17 * inv);
       secondary.group.rotation.set(0.18, Math.PI * 0.5, 0.85);
       backBone.add(secondary.group);
     }
   }
 
+  /**
+   * Aligns the active real rifle (HK416 / SMG / Shotgun / Sniper) cleanly across
+   * BOTH hero hands (RightHand trigger grip -> LeftHand handguard support) every frame!
+   */
+  private updateHeroWeaponGrip(): void {
+    if (!this.heroLoaded) return;
+    const active = this.heroHandWeapons.get(this.weaponId);
+    if (!active) return;
+
+    const rh = this.heroLoaded.rightHandBone;
+    const lh = this.heroLoaded.leftHandBone;
+    const back = this.heroLoaded.backMountBone;
+    if (!rh) return;
+
+    this.heroLoaded.root.updateMatrixWorld(true);
+
+    // During melee / breakdance / capoeira / death, sling rifle cleanly against back/right hand
+    const isMeleeOrDeath =
+      this.phase === 'defeat' ||
+      this.actionState === 'punch' ||
+      this.actionState === 'elbow' ||
+      this.actionState === 'kick' ||
+      this.actionState === 'spinKick' ||
+      this.actionState === 'breakdance' ||
+      this.actionState === 'counter';
+
+    if (isMeleeOrDeath && back) {
+      back.getWorldPosition(_v1);
+      back.getWorldQuaternion(_quat);
+      active.group.position.copy(_v1);
+      active.group.quaternion.copy(_quat);
+      active.group.rotateZ(0.85);
+      active.group.rotateX(0.2);
+      return;
+    }
+
+    rh.getWorldPosition(_v1); // Trigger hand position
+    if (lh && !this.reloading) {
+      lh.getWorldPosition(_v2); // Support hand position
+      _v3.subVectors(_v2, _v1);
+      if (_v3.lengthSq() > 0.015) {
+        _v3.normalize();
+        // Slight offset so pistol grip sits snugly inside RightHand palm
+        active.group.position.copy(_v1).addScaledVector(_v3, 0.06);
+        active.group.position.y += 0.025;
+        // Aim weapon barrel (-Z) directly along RightHand -> LeftHand line
+        _camLook.copy(active.group.position).add(_v3);
+        active.group.up.set(0, 1, 0);
+        active.group.lookAt(_camLook);
+        // Flip 180 because lookAt points +Z toward target while HK416 barrel points -Z!
+        active.group.rotateY(Math.PI);
+        return;
+      }
+    }
+
+    // Fallback during reload: follow RightHand position with forward pitch
+    active.group.position.copy(_v1);
+    active.group.rotation.set(-0.25, this.playerYaw, 0.12);
+  }
+
   private upgradeEnemiesWithRealModels(): void {
-    if (this.isSoftwareGl) return;
     for (const e of this.enemies) {
       if (e.modelLoaded || e.state === 'dead') continue;
       void this.attachRealEnemyModel(e);
@@ -507,7 +591,7 @@ export class SaharaWarriorEngine {
   }
 
   private async decorateEnvironmentWithRealProps(): Promise<void> {
-    if (!this.env || this.isSoftwareGl) return;
+    if (!this.env) return;
     this.realPropsGroup.clear();
     const missionRef = this.mission;
 
@@ -620,6 +704,8 @@ export class SaharaWarriorEngine {
 
     this.playerRig = createCharacterRig('player', this.mats.contactShadow, true);
     this.playerRig.setWeapon(this.weaponId);
+    // Do not flash low-poly placeholder hero while Black Sentinel finishes loading
+    this.playerRig.bodyPivot.visible = false;
     this.scene.add(this.playerRig.root);
     if (this.heroLoaded) {
       this.attachHeroToPlayerRig();
@@ -1201,6 +1287,7 @@ export class SaharaWarriorEngine {
         if (this.heroAnim) {
           this.heroAnim.setLocomotion('aimIdle', 1.0);
           this.heroAnim.update(rawDt);
+          this.updateHeroWeaponGrip();
         } else {
           applyCharacterPose(this.playerRig, 'idle', this.playerAnimTime, 0, 0, 0, 1);
         }
@@ -1227,6 +1314,7 @@ export class SaharaWarriorEngine {
         if (this.heroAnim) {
           this.heroAnim.setLocomotion(this.phase === 'victory' ? 'idle' : 'death', 1.0);
           this.heroAnim.update(rawDt);
+          this.updateHeroWeaponGrip();
         } else {
           applyCharacterPose(
             this.playerRig,
@@ -1251,6 +1339,7 @@ export class SaharaWarriorEngine {
         if (this.heroAnim) {
           this.heroAnim.setLocomotion(this.currentCover ? 'crouchCover' : 'aimIdle', 1.0);
           this.heroAnim.update(rawDt);
+          this.updateHeroWeaponGrip();
         } else {
           applyCharacterPose(this.playerRig, this.currentCover ? 'coverIdle' : 'idle', this.playerAnimTime, 0);
         }
@@ -1286,6 +1375,7 @@ export class SaharaWarriorEngine {
         if (this.heroAnim) {
           this.heroAnim.setLocomotion('run', 1.18);
           this.heroAnim.update(rawDt);
+          this.updateHeroWeaponGrip();
         } else {
           applyCharacterPose(this.playerRig, 'run', this.playerAnimTime, 0, 0, 0, 1.2);
         }
@@ -1426,6 +1516,7 @@ export class SaharaWarriorEngine {
             }
           }
           this.heroAnim.update(rawDt);
+          this.updateHeroWeaponGrip();
         } else {
           applyCharacterPose(this.playerRig, this.actionState, this.playerAnimTime, p, 0, this.sideLean, 1);
         }
@@ -1566,6 +1657,7 @@ export class SaharaWarriorEngine {
         }
         this.heroAnim.setLocomotion(locoKey, Math.max(0.8, len * 1.15));
         this.heroAnim.update(dt);
+        this.updateHeroWeaponGrip();
       } else {
         applyCharacterPose(
           this.playerRig,
@@ -1656,8 +1748,14 @@ export class SaharaWarriorEngine {
       if (this.heroAnim && !this.actionState && !this.reloading) {
         this.heroAnim.playOneShot('firing', 1.4, 0.05);
       }
-      // Eject brass shell casing!
-      this.spawnShell(origin, def.shellColor, def.shellSpeed);
+      // Eject brass shell casing from actual receiver ejection port!
+      const ejectOrigin = new THREE.Vector3();
+      if (this.heroLoaded && this.heroEjectionPoint) {
+        this.heroEjectionPoint.getWorldPosition(ejectOrigin);
+      } else {
+        ejectOrigin.copy(origin);
+      }
+      this.spawnShell(ejectOrigin, def.shellColor, def.shellSpeed);
     } else {
       origin.copy(this.playerPos).add(_v1.set(0.25, 1.35, -0.5));
     }
@@ -2631,6 +2729,8 @@ export class SaharaWarriorEngine {
       unlockedWeapons: this.savedData.unlockedWeapons,
       bestScoreForMission: rec?.bestScore ?? 0,
       starsEarned: this.phase === 'victory' ? this.computeStars() : rec?.bestStars ?? 0,
+      heroReady: this.heroReady,
+      loadingLabel: this.loadingLabel,
     });
   }
 
